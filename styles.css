@@ -1,13 +1,15 @@
 /* ==========================================================================
    mini007 site theme
-   Layered on top of Quarto's cosmo Bootstrap theme. Marigold amber on
-   cream, with an espresso navbar. Colours live in the custom properties
-   below.
+   Layered on top of Quarto's cosmo (light) and darkly (dark) Bootstrap
+   themes. Marigold amber on cream (light) or espresso (dark); the navbar
+   is espresso in both. Colours live in the custom properties below; the
+   dark values apply when Quarto's dark mode is on (body.quarto-dark).
    ========================================================================== */
 
 @import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap");
 
-:root {
+:root,
+body.quarto-light {
   --m7-brand: #FFA31A;
   --m7-brand-hover: #FFB547;
   --m7-ink: #1F1208;
@@ -28,6 +30,27 @@
   --m7-warning: #9A3412;
   --m7-warning-soft: #FFF4EC;
   --m7-shadow: 0 1px 2px rgba(31, 18, 8, 0.04), 0 4px 16px rgba(31, 18, 8, 0.05);
+  --m7-nav-bg: #1F1208;
+}
+
+body.quarto-dark {
+  --m7-bg: #140C06;
+  --m7-surface: #1F1208;
+  --m7-surface-2: #2A1A0C;
+  --m7-border: #3A2614;
+  --m7-text: #E6D9C8;
+  --m7-text-soft: #C9B8A3;
+  --m7-text-muted: #A8967F;
+  --m7-heading: #F6EEE3;
+  --m7-accent: #FFA31A;
+  --m7-accent-2: #FFB547;
+  --m7-accent-soft: rgba(255, 163, 26, 0.12);
+  --m7-accent-border: rgba(255, 163, 26, 0.35);
+  --m7-inline-code: #FFC46B;
+  --m7-output-bg: #1A1009;
+  --m7-warning: #FDBA74;
+  --m7-warning-soft: rgba(253, 186, 116, 0.08);
+  --m7-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
   --m7-nav-bg: #1F1208;
 }
 
@@ -151,7 +174,7 @@ main h2 code, main h3 code, main h4 code {
 }
 
 /* --------------------------------------------------------------------------
-   Navbar (espresso)
+   Navbar (espresso in light and dark mode)
    -------------------------------------------------------------------------- */
 
 #quarto-header .navbar {
@@ -223,16 +246,18 @@ main h2 code, main h3 code, main h4 code {
 }
 
 #quarto-header .navbar .bi,
+#quarto-header .quarto-color-scheme-toggle,
 #quarto-header .aa-DetachedSearchButtonIcon,
 #quarto-header .navbar-toggler {
   color: #E6D9C8 !important;
 }
 
+#quarto-header .quarto-color-scheme-toggle:hover .bi,
 #quarto-header .navbar-nav .nav-link:hover .bi {
   color: var(--m7-brand) !important;
 }
 
-/* Dropdown menus: a rounded cream panel */
+/* Dropdown menus: a rounded cream panel (espresso in dark mode) */
 #quarto-header .dropdown-menu {
   background: var(--m7-output-bg);
   border: 1px solid var(--m7-border);

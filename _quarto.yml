@@ -51,4 +51,6 @@ format:
     code-fold: false
     css: styles.css
     include-after-body: _chatbot.html
-    theme: cosmo
+    theme:
+      light: cosmo
+      dark: darkly

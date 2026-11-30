@@ -182,14 +182,14 @@ summariser <- Agent$new(
 
 translator <- Agent$new(
   name        = "translator",
-  instruction = "Translate the text you receive from English to Arabic.",
+  instruction = "Translate the text you receive from English to German.",
   llm_object  = llm
 )
 
 lead <- LeadAgent$new(name = "Lead", llm_object = llm)
 lead$register_agents(c(summariser, translator))
 
-lead$invoke("Summarise the history of the Casbah of Algiers, then translate it into Arabic.")
+lead$invoke("Summarise the history of the Casbah of Algiers, then translate it into German.")
 ```
 
 Notable methods:

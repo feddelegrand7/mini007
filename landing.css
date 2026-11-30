@@ -25,6 +25,18 @@ body.m7-home {
   background: var(--l-ground);
 }
 
+body.m7-home.quarto-dark {
+  --l-cream: #170E06;
+  --l-card: #1F1208;
+  --l-card-line: #33210F;
+  --l-card-line-hover: #5A3D22;
+  --l-on-cream: #F6EEE3;
+  --l-on-cream-soft: #D9CBB8;
+  --l-on-cream-muted: #B3A18C;
+  --l-pill-cream: #2A1A0C;
+  --l-link-cream: #FFB547;
+}
+
 /* Let the sections run edge to edge */
 body.m7-home #quarto-content {
   max-width: none;
@@ -381,7 +393,7 @@ body.m7-home section.m7-hero {
 
 .m7-explorer {
   display: grid;
-  grid-template-columns: minmax(280px, 0.72fr) minmax(0, 1.28fr);
+  grid-template-columns: minmax(260px, 0.6fr) minmax(0, 1.4fr);
   gap: 32px;
   align-items: stretch;
   margin-top: 56px;
@@ -478,15 +490,15 @@ body.m7-home section.m7-hero {
 .m7-home .m7-step pre.sourceCode {
   background: transparent !important;
   border: none !important;
-  padding: 26px 28px 28px !important;
+  padding: 32px 36px 36px !important;
   margin: 0;
 }
 
 .m7-home .m7-window code,
 .m7-home .m7-step code {
   color: var(--l-on-dark) !important;
-  font-size: 0.84rem;
-  line-height: 1.75;
+  font-size: 0.86rem;
+  line-height: 2;
   white-space: pre-wrap !important;
   overflow-wrap: anywhere;
 }
@@ -494,6 +506,7 @@ body.m7-home section.m7-hero {
 .m7-home .m7-window pre.sourceCode > code > span,
 .m7-home .m7-step pre.sourceCode > code > span {
   display: inline;
+  line-height: inherit;
 }
 
 .m7-home .m7-window code span,
@@ -520,7 +533,7 @@ body.m7-home section.m7-hero {
 
 .m7-plan {
   border-top: 1px solid var(--l-line);
-  padding: 20px 28px 26px;
+  padding: 22px 36px 28px;
 }
 
 .m7-plan-title {

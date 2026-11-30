@@ -123,7 +123,7 @@ historian <- Agent$new(
 )
 translator <- Agent$new(
   name        = "translator",
-  instruction = "Translate the text into Arabic.",
+  instruction = "Translate the text into German.",
   llm_object  = llm
 )
 
@@ -138,7 +138,7 @@ lead$invoke("Summarise the Casbah's history, then translate it.")
   <div class="m7-plan-title">Plan</div>
   <div class="m7-plan-grid">
     <span class="m7-plan-n">01</span><span class="m7-plan-agent">historian</span><span>Summarise the history of the Casbah of Algiers</span>
-    <span class="m7-plan-n">02</span><span class="m7-plan-agent">translator</span><span>Translate the summary into Arabic</span>
+    <span class="m7-plan-n">02</span><span class="m7-plan-agent">translator</span><span>Translate the summary into German</span>
   </div>
 </div>
 ```
