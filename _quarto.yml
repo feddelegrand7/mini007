@@ -5,34 +5,45 @@ project:
     - CNAME
     - chatbot.js
     - chatbot.css
+    - logo.svg
+    - landing.js
 
 website:
   title: "mini007"
+  favicon: logo.svg
   navbar:
+    logo: logo.svg
     left:
-      - text: Home
-        href: index.qmd
       - text: Agents
-        href: agents.qmd
-      - text: LeadAgent
-        href: leadagent.qmd
-      - text: ReActAgent
-        href: react.qmd
-      - text: RouterAgent
-        href: router.qmd
-      - text: Tools
-        href: tools.qmd
-      - text: Workflow
-        href: workflow.qmd
-      - text: Streaming
-        href: streaming.qmd
-      - text: Learning
-        href: learning.qmd
-      - text: Testing
-        href: testing.qmd
+        menu:
+          - text: Agent
+            href: agents.qmd
+          - text: LeadAgent
+            href: leadagent.qmd
+          - text: ReActAgent
+            href: react.qmd
+          - text: RouterAgent
+            href: router.qmd
+      - text: Guides
+        menu:
+          - text: Tools
+            href: tools.qmd
+          - text: Workflow
+            href: workflow.qmd
+          - text: Streaming
+            href: streaming.qmd
+          - text: Learning
+            href: learning.qmd
+          - text: Testing
+            href: testing.qmd
+      - text: Changelog
+        href: NEWS.md
     right:
       - icon: github
         href: https://github.com/feddelegrand7/mini007
+        aria-label: mini007 on GitHub
+      - text: Get started
+        href: get-started.qmd
 
 format:
   html:

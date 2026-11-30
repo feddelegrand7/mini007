@@ -1,252 +1,327 @@
 ---
-title: "mini007"
+pagetitle: "mini007: multi-agent LLM systems in R"
+description: "A lightweight R framework for building agents that remember, use tools, stay on budget and hand work to each other."
+page-layout: custom
+toc: false
+body-classes: m7-home
 format:
   html:
-    toc: true
-execute:
-  echo: true
-  warning: false
-  error: false
+    css: [styles.css, landing.css]
+    include-after-body: [_chatbot.html, _landing.html]
 ---
 
-```{r}
-#| include: false
-if (requireNamespace("pkgload", quietly = TRUE)) pkgload::load_all()
-library(mini007)
+```{=html}
+<section class="m7-hero m7-dark" id="m7-hero">
+  <div class="m7-field" aria-hidden="true"></div>
+  <svg class="m7-net" viewBox="0 0 1440 880" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="m7-mesh"><line x1="100" y1="170" x2="230" y2="110"/><line x1="80" y1="480" x2="330" y2="620"/><line x1="1340" y1="300" x2="1300" y2="140"/><line x1="1350" y1="730" x2="1220" y2="800"/></g><g class="m7-links"><line x1="250" y1="330" x2="100" y2="170"/><line x1="250" y1="330" x2="230" y2="110"/><line x1="250" y1="330" x2="80" y2="480"/><line x1="250" y1="330" x2="330" y2="620"/><line x1="250" y1="330" x2="170" y2="770"/><line x1="1220" y1="560" x2="1340" y2="300"/><line x1="1220" y1="560" x2="1300" y2="140"/><line x1="1220" y1="560" x2="1350" y2="730"/><line x1="1220" y1="560" x2="1080" y2="680"/><line x1="1220" y1="560" x2="1220" y2="800"/></g><g class="m7-pulses"><line style="animation-delay:-0.00s" x1="250" y1="330" x2="100" y2="170"/><line style="animation-delay:-0.73s" x1="250" y1="330" x2="230" y2="110"/><line style="animation-delay:-1.46s" x1="80" y1="480" x2="250" y2="330"/><line style="animation-delay:-2.19s" x1="250" y1="330" x2="330" y2="620"/><line style="animation-delay:-2.92s" x1="250" y1="330" x2="170" y2="770"/><line style="animation-delay:-0.05s" x1="1340" y1="300" x2="1220" y2="560"/><line style="animation-delay:-0.78s" x1="1220" y1="560" x2="1300" y2="140"/><line style="animation-delay:-1.51s" x1="1220" y1="560" x2="1350" y2="730"/><line style="animation-delay:-2.24s" x1="1080" y1="680" x2="1220" y2="560"/><line style="animation-delay:-2.97s" x1="1220" y1="560" x2="1220" y2="800"/></g><g class="m7-node"><circle cx="100" cy="170" r="5"/><text x="112" y="174">researcher</text></g><g class="m7-node"><circle cx="230" cy="110" r="5"/><text x="242" y="114">writer</text></g><g class="m7-node"><circle cx="80" cy="480" r="5"/><text x="92" y="484">critic</text></g><g class="m7-node"><circle cx="330" cy="620" r="5"/><text x="342" y="624">translator</text></g><g class="m7-node"><circle cx="170" cy="770" r="5"/><text x="182" y="774">coder</text></g><circle class="m7-halo" cx="250" cy="330" r="9"/><g class="m7-node m7-lead"><circle cx="250" cy="330" r="9"/><text x="268" y="335">lead</text></g><g class="m7-node"><circle cx="1340" cy="300" r="5"/><text x="1328" y="304" text-anchor="end">analyst</text></g><g class="m7-node"><circle cx="1300" cy="140" r="5"/><text x="1288" y="144" text-anchor="end">planner</text></g><g class="m7-node"><circle cx="1350" cy="730" r="5"/><text x="1338" y="734" text-anchor="end">reviewer</text></g><g class="m7-node"><circle cx="1080" cy="680" r="5"/><text x="1068" y="684" text-anchor="end">editor</text></g><g class="m7-node"><circle cx="1220" cy="800" r="5"/><text x="1208" y="804" text-anchor="end">fact_checker</text></g><circle class="m7-halo" cx="1220" cy="560" r="9"/><g class="m7-node m7-lead"><circle cx="1220" cy="560" r="9"/><text x="1202" y="565" text-anchor="end">router</text></g></svg>
+  <div class="m7-wrap m7-hero-copy">
+    <a class="m7-announce" href="NEWS.html">
+      <span class="m7-badge">New</span>
+      ReActAgent, RouterAgent and plan-and-execute
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
+    <h1 class="m7-hero-title">Build multi-agent LLM systems in R</h1>
+    <p class="m7-hero-lead">Agents that remember, use tools, stay on budget and hand work to each other, on any chat model ellmer supports.</p>
+    <div class="m7-actions m7-center">
+      <a class="m7-btn m7-btn-primary" href="get-started.html">Get started <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="m7-btn m7-btn-ghost" href="agents.html">Browse the guides</a>
+    </div>
+    <p class="m7-facts"><span>Open source, MIT licensed</span><span>On CRAN</span><span>Built on ellmer</span></p>
+    <div class="m7-install">
+      <span class="m7-install-label">Install from CRAN</span>
+      <div class="m7-install-box">
+        <span class="m7-prompt">R&gt;</span>
+        <code>install.packages(<span class="m7-str">"mini007"</span>)</code>
+        <button type="button" class="m7-copy-icon" data-copy='install.packages("mini007")' aria-label="Copy install command">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="m7-strip m7-cream">
+  <div class="m7-wrap">
+    <p>Swap the model, keep the orchestration. Works with every chat provider <a href="https://ellmer.tidyverse.org/">ellmer</a> supports.</p>
+    <div class="m7-providers">
+      <span>OpenAI</span><span>Anthropic</span><span>Google Gemini</span><span>Mistral</span><span>Ollama</span><span>AWS Bedrock</span><span>Azure OpenAI</span><span>Groq</span>
+    </div>
+  </div>
+</section>
+
+<section class="m7-section m7-dark">
+  <div class="m7-wrap m7-split">
+    <div>
+      <span class="m7-pill">Building blocks</span>
+      <h2 class="m7-h2">Start with one agent. Grow into a team.</h2>
+      <p class="m7-lead">An <code>Agent</code> wraps an ellmer chat with memory, tools and a budget. A <code>LeadAgent</code> splits a complex prompt into subtasks and delegates each one. A <code>Workflow</code> lets you fix the order yourself.</p>
+      <div class="m7-actions">
+        <a class="m7-btn m7-btn-primary" href="agents.html">Read the Agent guide <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="m7-btn m7-btn-ghost" href="leadagent.html">See LeadAgent</a>
+      </div>
+    </div>
+    <div class="m7-window">
+      <div class="m7-tabs" role="tablist" aria-label="Code examples">
+        <button type="button" role="tab" id="m7-tab-agent" aria-controls="m7-panel-agent" aria-selected="false" tabindex="-1">Agent</button>
+        <button type="button" role="tab" id="m7-tab-lead" aria-controls="m7-panel-lead" aria-selected="true">LeadAgent</button>
+        <button type="button" role="tab" id="m7-tab-react" aria-controls="m7-panel-react" aria-selected="false" tabindex="-1">ReActAgent</button>
+        <button type="button" role="tab" id="m7-tab-workflow" aria-controls="m7-panel-workflow" aria-selected="false" tabindex="-1">Workflow</button>
+      </div>
 ```
 
+::: {#m7-panel-agent .m7-panel role="tabpanel" aria-labelledby="m7-tab-agent" hidden=""}
+```r
+llm <- ellmer::chat("openai/gpt-4.1-mini", echo = "none")
 
-# Welcome to **mini007**
-
-`mini007` is a lightweight and extensible R framework for building multi-agent
-AI systems. It provides three complementary components — `Agent`,
-`LeadAgent`, and `Workflow` — that can be used independently or combined to
-tackle complex tasks that benefit from specialised, collaborating LLM workers.
-
-> `mini007` relies heavily on the excellent
-> [`ellmer`](https://ellmer.tidyverse.org/) package and is compatible with any
-> chat model it supports: OpenAI, Anthropic, Google, Ollama, and more.
-
-## Highlights
-
-- 🧠 **Persistent memory**: every agent maintains its full conversation
-  history with export, import, and summarisation support.
-- ⚙️ **Task decomposition**: `LeadAgent` automatically splits a complex
-  prompt into subtasks and delegates each one to the most suitable agent.
-- 🔀 **Sequential pipelines**: `Workflow` gives you explicit control over
-  execution order, branching logic, and which handler runs at each step.
-- 💾 **Caching**: workflow station results are cached by input so subsequent
-  runs skip redundant LLM calls.
-- 🔧 **Tool support**: register `ellmer` tools on any agent, or generate new
-  ones from a natural-language description.
-- 💰 **Budget control**: set a USD spending cap on any agent with a
-  configurable policy (`abort`, `warn`, or `ask`).
-- 🧑 **Human In The Loop**: pause at specific steps so a
-  human can review, edit, or stop the response before it continues.
-- 📡 **Streaming**: watch tokens, tool calls, and workflow progress arrive in
-  real time with `stream = TRUE` or an `on_event` callback.
-- 🧠 **Learning**: validate every delegated step, reassign the ones that
-  fall short, and keep track records and lessons in a `Memory` that later
-  tasks (and sessions) benefit from.
-- 🌐 **Model-agnostic**: swap the underlying LLM without changing any
-  orchestration logic.
-
-## Installation
-
-```{r}
-#| eval: false
-install.packages("mini007")
-```
-
-## Key components
-
-### `Agent`
-
-An `Agent` wraps an `ellmer` chat object and adds identity (UUID), persistent
-message history, budget tracking, and tool support. It is the fundamental
-building block of the framework.
-
-```{r}
-#| eval: false
-retrieve_open_ai_credential <- function() {
-  Sys.getenv("OPENAI_API_KEY")
-}
-
-llm <- ellmer::chat(
-  name        = "openai/gpt-4.1-mini",
-  credentials = retrieve_open_ai_credential,
-  echo        = "none"
-)
-```
-
-```{r}
-#| eval: false
-researcher <- Agent$new(
-  name        = "researcher",
-  instruction = "Answer factual questions concisely and accurately.",
+guide <- Agent$new(
+  name        = "guide",
+  instruction = "You are a concise guide to Algerian history.",
   llm_object  = llm
 )
+guide$set_budget(0.50)
 
-researcher$invoke("What is the boiling point of water at high altitude?")
+guide$invoke("When did Algeria gain its independence?")
+guide$invoke("Which agreement led to it?")  # it remembers
 ```
+:::
 
-Agents remember the conversation, so follow-up questions work naturally:
-
-```{r}
-#| eval: false
-researcher$invoke("Why does it change with altitude?")
-```
-
-Notable methods:
-
-| Method | Purpose |
-|---|---|
-| `$invoke(prompt, stream)` | Send a prompt and get a response, optionally streamed |
-| `$keep_last_n_messages(n)` | Trim history to the last *n* turns |
-| `$share_context_with(agent)` | Copy recent messages to another agent |
-| `$set_budget(amount)` | Set a USD spending limit |
-| `$register_tools(...)` | Attach `ellmer` tool objects |
-| `$generate_and_register_tool(desc)` | Generate a tool from plain English |
-| `$generate_execute_r_code()` | Write, validate, and run R code |
-| `$validate_response(response, criteria)` | LLM-based output verification |
-| `$clone_agent()` | Create an independent copy with a new UUID |
-| `$export_messages_history(path)` | Save conversation to JSON |
-| `$load_messages_history(path)` | Restore conversation from JSON |
-
----
-
-### `LeadAgent`
-
-A `LeadAgent` extends `Agent` with multi-agent orchestration: it decomposes a
-complex prompt into subtasks and routes each one to the most suitable
-registered agent, collecting and chaining the results.
-
-```{r}
-#| eval: false
-summariser <- Agent$new(
-  name        = "summariser",
-  instruction = "Summarise the text you receive into three bullet points.",
+::: {#m7-panel-lead .m7-panel role="tabpanel" aria-labelledby="m7-tab-lead"}
+```r
+historian <- Agent$new(
+  name        = "historian",
+  instruction = "Summarise the topic in three bullet points.",
   llm_object  = llm
 )
-
 translator <- Agent$new(
   name        = "translator",
-  instruction = "Translate the text you receive from English to French.",
+  instruction = "Translate the text into Arabic.",
   llm_object  = llm
 )
 
 lead <- LeadAgent$new(name = "Lead", llm_object = llm)
-lead$register_agents(c(summariser, translator))
-
-lead$invoke("Summarise the history of the Sahara Desert, then translate it into French.")
-```
-
-Notable methods:
-
-| Method | Purpose |
-|---|---|
-| `$register_agents(agents)` | Add agents to the pool |
-| `$generate_plan(prompt)` | Preview task-to-agent assignments before running |
-| `$visualize_plan()` | Render the plan as an interactive directed graph |
-| `$invoke(prompt)` | Decompose, delegate, and return the final answer |
-| `$broadcast(prompt)` | Send one prompt to all agents and collect every response |
-| `$judge_and_choose_best_response(prompt)` | Let the lead pick the best answer from all agents |
-| `$agents_dialog(prompt, id1, id2)` | Run an iterative negotiation between two agents |
-| `$set_hitl(steps)` | Pause at specified steps for human review or editing |
-
----
-
-### `Workflow`
-
-A `Workflow` is a predefined, sequential pipeline of **Stations** connected by
-**Routes**. Each Station's output feeds directly into the next one's input. You
-decide the order, the branching conditions, and what runs at each step — the
-handler can be an `Agent`, a `WorkflowAgent`, or a plain R function.
-
-```{r}
-#| eval: false
-# Plain R function as a station — no LLM needed
-clean <- function(text) trimws(gsub("\\s+", " ", text))
-
-wf <- Workflow$new(name = "article-pipeline", use_cache = TRUE)
-
-wf$add_station("clean",    clean)
-wf$add_station("write",    Agent$new(
-  name        = "writer",
-  instruction = "Turn the notes you receive into an engaging paragraph.",
-  llm_object  = llm
-))
-wf$add_station("edit",     Agent$new(
-  name        = "editor",
-  instruction = "Polish the paragraph for grammar and conciseness.",
-  llm_object  = llm
-))
-
-wf$add_route("clean", "write")
-wf$add_route("write", "edit")
-
-wf$run("  The  history  of   the  printing   press  ")
-```
-
-Routes can carry a condition function to create branching pipelines:
-
-```{r}
-#| eval: false
-wf$add_route(
-  from      = "classify",
-  to        = "positive_reply",
-  condition = function(out) grepl("positive", tolower(out))
+lead$register_agents(c(historian, translator))
+lead$invoke(
+  "Summarise the Casbah of Algiers' history, then translate it."
 )
 ```
 
-A finished `Workflow` can be wrapped as a `WorkflowAgent` and registered with
-a `LeadAgent` or nested inside another `Workflow`:
+```{=html}
+<div class="m7-plan">
+  <div class="m7-plan-title">Plan</div>
+  <div class="m7-plan-grid">
+    <span class="m7-plan-n">01</span><span class="m7-plan-agent">historian</span><span>Summarise the history of the Casbah of Algiers</span>
+    <span class="m7-plan-n">02</span><span class="m7-plan-agent">translator</span><span>Translate the summary into Arabic</span>
+  </div>
+</div>
+```
+:::
 
-```{r}
-#| eval: false
-wa <- wf$as_agent(name = "article_agent")
-lead$register_agents(list(wa))
+::: {#m7-panel-react .m7-panel role="tabpanel" aria-labelledby="m7-tab-react" hidden=""}
+```r
+# wilayas: a data frame with one row per Algerian province
+wilaya_population <- ellmer::tool(
+  function(wilaya) wilayas[wilayas$name == wilaya, "population"],
+  name        = "wilaya_population",
+  description = "Population of one Algerian wilaya.",
+  arguments   = list(wilaya = ellmer::type_string("e.g. 'Oran'"))
+)
+
+analyst <- ReActAgent$new(
+  name        = "analyst",
+  instruction = "Answer questions about Algerian wilayas.",
+  llm_object  = llm,
+  tools       = list(wilaya_population)
+)
+analyst$invoke("Which has more inhabitants: Oran or Constantine?")
+analyst$print_trace()
+```
+:::
+
+::: {#m7-panel-workflow .m7-panel role="tabpanel" aria-labelledby="m7-tab-workflow" hidden=""}
+```r
+clean <- function(text) trimws(gsub("\\s+", " ", text))
+
+wf <- Workflow$new(name = "travel-article", use_cache = TRUE)
+wf$add_station("clean", clean)
+wf$add_station("write", Agent$new("writer", "Write a paragraph.", llm))
+wf$add_station("edit",  Agent$new("editor", "Polish the text.", llm))
+wf$add_route("clean", "write")
+wf$add_route("write", "edit")
+
+wf$run("  Tassili n'Ajjer:  rock art,  sandstone forests  ")
+```
+:::
+
+```{=html}
+    </div>
+  </div>
+</section>
+
+<section class="m7-section m7-cream">
+  <div class="m7-wrap">
+    <h2 class="m7-h2 m7-center">Pick the pattern that fits the task</h2>
+    <p class="m7-lead m7-center m7-narrow">Every class is an R6 object you can use alone, register with a lead, or drop into a workflow.</p>
+    <div class="m7-cards">
+      <a class="m7-card" href="agents.html">
+        <span class="m7-card-label">Agent</span>
+        <span class="m7-card-title">One LLM with memory, tools and a spending cap</span>
+        <span class="m7-card-foot"><code>$invoke()</code><span>Follow-ups just work: history is kept, exported and reloaded.</span></span>
+      </a>
+      <a class="m7-card" href="leadagent.html">
+        <span class="m7-card-label">LeadAgent</span>
+        <span class="m7-card-title">Split a complex task and delegate each part</span>
+        <span class="m7-card-foot"><code>$generate_plan()</code><span>Preview who does what before anything runs.</span></span>
+      </a>
+      <a class="m7-card" href="react.html">
+        <span class="m7-card-label">ReActAgent</span>
+        <span class="m7-card-title">Think, call a tool, observe, until it can answer</span>
+        <span class="m7-card-foot"><code>$trace</code><span>Every step of the last run as a data frame.</span></span>
+      </a>
+      <a class="m7-card" href="router.html">
+        <span class="m7-card-label">RouterAgent</span>
+        <span class="m7-card-title">Send each request to the one agent that fits it</span>
+        <span class="m7-card-foot"><code>$route()</code><span>See the choice and its reason without running it.</span></span>
+      </a>
+      <a class="m7-card" href="workflow.html">
+        <span class="m7-card-label">Workflow</span>
+        <span class="m7-card-title">Stations and routes you control, step by step</span>
+        <span class="m7-card-foot"><code>$run()</code><span>Results cached by input, so reruns skip LLM calls.</span></span>
+      </a>
+      <a class="m7-card" href="learning.html">
+        <span class="m7-card-label">Memory</span>
+        <span class="m7-card-title">Agents that learn from the tasks they have done</span>
+        <span class="m7-card-foot"><code>$set_memory()</code><span>Track records and lessons that carry across sessions.</span></span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="m7-section m7-dark">
+  <div class="m7-wrap m7-split m7-split-narrow">
+    <div>
+      <span class="m7-pill">In control</span>
+      <h2 class="m7-h2 m7-h2-sm">Guardrails are methods, not add-ons</h2>
+      <p class="m7-lead">Spending caps, human review and LLM-judged checks live on the objects you already have.</p>
+      <div class="m7-actions">
+        <a class="m7-btn m7-btn-primary" href="learning.html">Learning guide <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="m7-btn m7-btn-ghost" href="testing.html">Testing guide</a>
+      </div>
+    </div>
+    <div class="m7-grid6">
+      <div class="m7-cell">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.4-.9-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1.1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.1 0-2.1-.6-2.5-1.5M12 6.5v1.5M12 16v1.5"/></svg>
+        <div><h3>Budget caps</h3><p>Abort, warn or ask when an agent reaches its USD limit</p></div>
+      </div>
+      <div class="m7-cell">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        <div><h3>Human in the loop</h3><p>Pause at chosen steps to review, edit or stop</p></div>
+      </div>
+      <div class="m7-cell">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+        <div><h3>Validation</h3><p>Score each delegated step and reassign weak ones</p></div>
+      </div>
+      <div class="m7-cell">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+        <div><h3>Streaming</h3><p>Tokens, tool calls and progress events as they happen</p></div>
+      </div>
+      <div class="m7-cell">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+        <div><h3>Caching</h3><p>Workflow stations skip work they have already done</p></div>
+      </div>
+      <div class="m7-cell">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg>
+        <div><h3>Testing</h3><p>LLM-as-judge checks that run under testthat</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="m7-section m7-cream m7-center">
+  <div class="m7-wrap">
+    <span class="m7-pill">Recent releases</span>
+    <h2 class="m7-h2">What's new in mini007</h2>
+    <div class="m7-cards m7-left">
+      <a class="m7-card m7-card-short" href="NEWS.html">
+        <span class="m7-card-label">Development version <span class="m7-badge">New</span></span>
+        <span class="m7-card-title">ReAct and router agents, plan-and-execute, and agents that learn</span>
+        <span class="m7-card-note">Plus streaming for agents, workflows and lead agents, and custom model prices.</span>
+      </a>
+      <a class="m7-card m7-card-short" href="NEWS.html">
+        <span class="m7-card-label">0.5.0</span>
+        <span class="m7-card-title">Pause and resume human review, parallel workflow stations</span>
+        <span class="m7-card-note">Clearer errors when an LLM or tool call fails, instead of an opaque crash.</span>
+      </a>
+      <a class="m7-card m7-card-short" href="NEWS.html">
+        <span class="m7-card-label">0.4.0</span>
+        <span class="m7-card-title">The Workflow class: full control over a pipeline of agents</span>
+        <span class="m7-card-note">Stations, conditional routes, caching and nesting as an agent.</span>
+      </a>
+    </div>
+    <a class="m7-more" href="NEWS.html">Read the full changelog <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+</section>
+
+<section class="m7-section m7-dark m7-start">
+  <div class="m7-wrap m7-center">
+    <h2 class="m7-h2">Your first agent in two steps</h2>
+    <p class="m7-lead">Bring an API key for any provider ellmer supports.</p>
+    <div class="m7-steps">
+      <div class="m7-step">
+        <div class="m7-step-head"><span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0L10 5L5 10L0 5Z" fill="currentColor"/></svg>01 Install</span></div>
 ```
 
-Notable methods:
+```r
+install.packages("mini007")
 
-| Method | Purpose |
-|---|---|
-| `$add_station(name, handler)` | Register a Station (agent or function) |
-| `$add_route(from, to, condition)` | Connect two Stations, optionally gated by a condition |
-| `$set_entry(name)` | Set the starting Station |
-| `$run(input)` | Execute the pipeline sequentially |
-| `$clear_cache()` | Invalidate cached Station results |
-| `$set_hitl(steps)` | Pause at specified steps for human review or editing |
-| `$as_agent(name, instruction)` | Wrap the workflow as a `WorkflowAgent` |
-| `$visualize()` | Render the pipeline as an interactive directed graph |
-
-### Streaming
-
-Every `Agent`, `Workflow`, and `LeadAgent` can stream its progress. With
-`stream = TRUE`, tokens are printed as they are generated; with an `on_event`
-callback you receive typed events (token deltas, tool calls, station and task
-progress, HITL requests), including those of nested agents. The return value
-is the same as without streaming.
-
-```{r}
-#| eval: false
-researcher$invoke("Explain photosynthesis in two sentences.", stream = TRUE)
-
-wf$run("The history of the printing press", on_event = function(event) {
-  if (event$type == "station_started") cat("\n>", event$data$station, "\n")
-  if (event$type == "text_delta") cat(event$text)
-})
+# or the development version
+pak::pak("feddelegrand7/mini007")
 ```
 
-## Get started
+```{=html}
+      </div>
+      <div class="m7-step">
+        <div class="m7-step-head"><span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0L10 5L5 10L0 5Z" fill="currentColor"/></svg>02 Create an agent</span></div>
+```
 
-Navigate through the pages in the top navigation bar:
+```r
+library(mini007)
 
-- **Agents** — individual agent creation, memory, tools, budgets, and code generation.
-- **LeadAgent** — multi-agent orchestration, broadcasting, HITL, and agent dialog.
-- **Tools** — building and registering custom tools.
-- **Workflow** — sequential pipelines, conditional routing, caching, and nesting.
-- **Streaming** — real-time tokens, tool calls, and progress events for agents, workflows, and lead agents.
-- **Learning** — validation, reassignment, track records, and lessons that carry over between sessions.
-- **Testing** — utilities for writing tests against LLM responses.
+llm   <- ellmer::chat("openai/gpt-4.1-mini")
+guide <- Agent$new("guide", "Answer briefly.", llm)
+guide$invoke("Highest mountain in Algeria?")
+```
+
+```{=html}
+      </div>
+    </div>
+    <p class="m7-facts m7-facts-dot"><span>Free and open source</span><i aria-hidden="true"></i><span>Questions? Ask Robert, the docs chatbot, on any page</span></p>
+  </div>
+</section>
+
+<footer class="m7-footer m7-dark">
+  <div class="m7-wrap">
+    <div class="m7-foot-grid">
+      <div>
+        <a class="m7-foot-brand" href="index.html">
+          <img src="logo.svg" alt="" width="40" height="40">
+          <span>mini007</span>
+        </a>
+        <p>A lightweight R framework for orchestrating multi-agent LLM systems.</p>
+      </div>
+      <nav aria-label="Agents">
+        <h3>Agents</h3>
+        <a href="agents.html">Agent</a><a href="leadagent.html">LeadAgent</a><a href="react.html">ReActAgent</a><a href="router.html">RouterAgent</a>
+      </nav>
+      <nav aria-label="Guides">
+        <h3>Guides</h3>
+        <a href="tools.html">Tools</a><a href="workflow.html">Workflow</a><a href="streaming.html">Streaming</a><a href="learning.html">Learning</a><a href="testing.html">Testing</a>
+      </nav>
+      <nav aria-label="Project">
+        <h3>Project</h3>
+        <a href="https://github.com/feddelegrand7/mini007">GitHub</a><a href="https://cran.r-project.org/package=mini007">CRAN</a><a href="NEWS.html">Changelog</a><a href="https://github.com/feddelegrand7/mini007/issues">Report an issue</a>
+      </nav>
+    </div>
+    <div class="m7-foot-bottom"><span>MIT License</span><span>Built with Quarto</span></div>
+  </div>
+</footer>
+```

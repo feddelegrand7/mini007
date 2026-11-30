@@ -12,9 +12,9 @@
   border: none;
   border-radius: 50%;
   cursor: pointer;
-  color: #fff;
-  background: linear-gradient(135deg, var(--m7-accent, #4f46e5), var(--m7-accent-2, #7c3aed));
-  box-shadow: 0 10px 30px rgba(79, 70, 229, 0.35), 0 2px 6px rgba(15, 23, 42, 0.15);
+  color: #1A0F06;
+  background: var(--m7-brand, #FFA31A);
+  box-shadow: 0 10px 30px rgba(163, 79, 0, 0.35), 0 2px 6px rgba(31, 18, 8, 0.15);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -23,13 +23,13 @@
 
 .m7c-launcher:hover {
   transform: translateY(-2px) scale(1.04);
-  box-shadow: 0 14px 36px rgba(79, 70, 229, 0.45), 0 2px 6px rgba(15, 23, 42, 0.15);
+  box-shadow: 0 14px 36px rgba(163, 79, 0, 0.45), 0 2px 6px rgba(31, 18, 8, 0.15);
 }
 
 .m7c-launcher:focus-visible,
 .m7c-panel button:focus-visible,
 .m7c-panel textarea:focus-visible {
-  outline: 3px solid var(--m7-accent-border, #c7d2fe);
+  outline: 3px solid var(--m7-accent-border, #F5D7A8);
   outline-offset: 2px;
 }
 
@@ -85,13 +85,13 @@
   flex-direction: column;
   overflow: hidden;
   border-radius: 18px;
-  border: 1px solid var(--m7-border, #e2e8f0);
+  border: 1px solid var(--m7-border, #E6DCCB);
   background: var(--m7-bg, #fff);
-  color: var(--m7-text, #1e293b);
+  color: var(--m7-text, #2E2116);
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 14.5px;
   line-height: 1.55;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18), 0 4px 14px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 24px 60px rgba(31, 18, 8, 0.18), 0 4px 14px rgba(31, 18, 8, 0.08);
   opacity: 0;
   visibility: hidden;
   transform: translateY(12px) scale(0.98);
@@ -111,8 +111,9 @@
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  color: #fff;
-  background: linear-gradient(135deg, var(--m7-accent, #4f46e5), var(--m7-accent-2, #7c3aed));
+  color: #F6EEE3;
+  background: var(--m7-ink, #1F1208);
+  border-bottom: 2px solid var(--m7-brand, #FFA31A);
 }
 
 .m7c-avatar {
@@ -123,7 +124,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--m7-brand, #FFA31A);
   overflow: hidden;
   padding: 4px 2px 0;
 }
@@ -178,7 +179,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: var(--m7-surface, #f8fafc);
+  background: var(--m7-surface, #F4EEE3);
   scroll-behavior: smooth;
 }
 
@@ -197,8 +198,8 @@
   border-radius: 50%;
   overflow: hidden;
   padding: 3px 1px 0;
-  background: var(--m7-accent-soft, #eef2ff);
-  border: 1px solid var(--m7-accent-border, #c7d2fe);
+  background: var(--m7-accent-soft, #FFF1DC);
+  border: 1px solid var(--m7-accent-border, #F5D7A8);
 }
 
 .m7c-msg {
@@ -233,14 +234,14 @@
 .m7c-msg-bot {
   align-self: flex-start;
   background: var(--m7-bg, #fff);
-  border: 1px solid var(--m7-border, #e2e8f0);
+  border: 1px solid var(--m7-border, #E6DCCB);
   border-bottom-left-radius: 4px;
 }
 
 .m7c-msg-user {
   align-self: flex-end;
-  color: #fff;
-  background: linear-gradient(135deg, var(--m7-accent, #4f46e5), var(--m7-accent-2, #7c3aed));
+  color: #1A0F06;
+  background: var(--m7-brand, #FFA31A);
   border-bottom-right-radius: 4px;
 }
 
@@ -253,7 +254,7 @@
 }
 
 .m7c-msg code {
-  font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  font-family: "Geist Mono", ui-monospace, Menlo, monospace;
   font-size: 0.86em;
   font-variant-ligatures: none;
   font-feature-settings: "liga" 0, "calt" 0;
@@ -263,23 +264,23 @@
   border-radius: 5px;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  color: var(--m7-inline-code, #4338ca);
-  background: var(--m7-accent-soft, #eef2ff);
+  color: var(--m7-inline-code, #7A3A00);
+  background: var(--m7-accent-soft, #FFF1DC);
 }
 
 .m7c-code {
   margin: 0;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #0f172a;
-  border: 1px solid #1e293b;
+  background: #120A04;
+  border: 1px solid #3A2614;
   overflow-x: auto;
 }
 
 .m7c-msg .m7c-code code {
   display: block;
   padding: 0;
-  color: #e2e8f0;
+  color: #F6EEE3;
   background: transparent;
   font-size: 12.5px;
   line-height: 1.55;
@@ -288,15 +289,15 @@
 }
 
 .m7c-msg-user code {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.2);
+  color: #1A0F06;
+  background: rgba(255, 255, 255, 0.35);
 }
 
 .m7c-msg a {
-  color: var(--m7-accent, #4f46e5);
+  color: var(--m7-accent, #A34F00);
   font-weight: 600;
   text-decoration: none;
-  border-bottom: 1px solid var(--m7-accent-border, #c7d2fe);
+  border-bottom: 1px solid var(--m7-accent-border, #F5D7A8);
 }
 
 .m7c-suggestions {
@@ -307,9 +308,9 @@
 }
 
 .m7c-chip {
-  border: 1px solid var(--m7-accent-border, #c7d2fe);
+  border: 1px solid var(--m7-accent-border, #F5D7A8);
   background: var(--m7-bg, #fff);
-  color: var(--m7-accent, #4f46e5);
+  color: var(--m7-accent, #A34F00);
   border-radius: 999px;
   padding: 5px 11px;
   font: inherit;
@@ -321,7 +322,7 @@
 }
 
 .m7c-chip:hover {
-  background: var(--m7-accent-soft, #eef2ff);
+  background: var(--m7-accent-soft, #FFF1DC);
 }
 
 .m7c-typing {
@@ -331,14 +332,14 @@
   border-radius: 14px;
   border-bottom-left-radius: 4px;
   background: var(--m7-bg, #fff);
-  border: 1px solid var(--m7-border, #e2e8f0);
+  border: 1px solid var(--m7-border, #E6DCCB);
 }
 
 .m7c-typing span {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--m7-accent, #4f46e5);
+  background: var(--m7-accent, #A34F00);
   opacity: 0.4;
   animation: m7c-blink 1.2s infinite ease-in-out;
 }
@@ -358,7 +359,7 @@
   align-items: flex-end;
   gap: 8px;
   padding: 12px;
-  border-top: 1px solid var(--m7-border, #e2e8f0);
+  border-top: 1px solid var(--m7-border, #E6DCCB);
   background: var(--m7-bg, #fff);
 }
 
@@ -369,15 +370,15 @@
   min-height: 40px;
   padding: 9px 12px;
   border-radius: 12px;
-  border: 1px solid var(--m7-border, #e2e8f0);
-  background: var(--m7-surface, #f8fafc);
-  color: var(--m7-text, #1e293b);
+  border: 1px solid var(--m7-border, #E6DCCB);
+  background: var(--m7-surface, #F4EEE3);
+  color: var(--m7-text, #2E2116);
   font: inherit;
   line-height: 1.4;
 }
 
 .m7c-input::placeholder {
-  color: var(--m7-text-muted, #64748b);
+  color: var(--m7-text-muted, #6B5A48);
 }
 
 .m7c-send {
@@ -387,8 +388,8 @@
   border: none;
   border-radius: 12px;
   cursor: pointer;
-  color: #fff;
-  background: linear-gradient(135deg, var(--m7-accent, #4f46e5), var(--m7-accent-2, #7c3aed));
+  color: #1A0F06;
+  background: var(--m7-brand, #FFA31A);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -407,18 +408,9 @@
 .m7c-footnote {
   padding: 0 12px 10px;
   font-size: 11px;
-  color: var(--m7-text-muted, #64748b);
+  color: var(--m7-text-muted, #6B5A48);
   background: var(--m7-bg, #fff);
   text-align: center;
-}
-
-/* ---- Dark mode: keep white text readable on the gradients ------------- */
-
-body.quarto-dark .m7c-launcher,
-body.quarto-dark .m7c-header,
-body.quarto-dark .m7c-msg-user,
-body.quarto-dark .m7c-send {
-  background: linear-gradient(135deg, #4f46e5, #7c3aed);
 }
 
 /* ---- Small screens ------------------------------------------------------ */

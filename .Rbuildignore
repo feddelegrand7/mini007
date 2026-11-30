@@ -27,3 +27,8 @@
 ^chatbot\.css$
 ^_chatbot\.html$
 ^CNAME$
+^get-started\.qmd$
+^landing\.css$
+^landing\.js$
+^logo\.svg$
+^_landing\.html$

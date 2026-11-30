@@ -1,53 +1,57 @@
 /* ==========================================================================
    mini007 site theme
    Layered on top of Quarto's cosmo (light) and darkly (dark) Bootstrap
-   themes. Colours live in the custom properties below; the dark values
-   apply when Quarto's dark mode is on (body.quarto-dark).
+   themes. Marigold amber on cream (light) or espresso (dark); the navbar
+   is espresso in both. Colours live in the custom properties below; the
+   dark values apply when Quarto's dark mode is on (body.quarto-dark).
    ========================================================================== */
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap");
 
 :root,
 body.quarto-light {
-  --m7-bg: #ffffff;
-  --m7-surface: #f8fafc;
-  --m7-surface-2: #f1f5f9;
-  --m7-border: #e2e8f0;
-  --m7-text: #1e293b;
-  --m7-text-soft: #475569;
-  --m7-text-muted: #64748b;
-  --m7-heading: #0f172a;
-  --m7-accent: #4f46e5;
-  --m7-accent-2: #7c3aed;
-  --m7-accent-soft: #eef2ff;
-  --m7-accent-border: #c7d2fe;
-  --m7-inline-code: #4338ca;
-  --m7-output-bg: #ffffff;
-  --m7-warning: #b45309;
-  --m7-warning-soft: #fffbeb;
-  --m7-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.04);
-  --m7-nav-bg: rgba(255, 255, 255, 0.82);
+  --m7-brand: #FFA31A;
+  --m7-brand-hover: #FFB547;
+  --m7-ink: #1F1208;
+  --m7-bg: #FBF8F2;
+  --m7-surface: #F4EEE3;
+  --m7-surface-2: #EDE6DA;
+  --m7-border: #E6DCCB;
+  --m7-text: #2E2116;
+  --m7-text-soft: #4A3A2A;
+  --m7-text-muted: #6B5A48;
+  --m7-heading: #1A0F06;
+  --m7-accent: #A34F00;
+  --m7-accent-2: #7A3A00;
+  --m7-accent-soft: #FFF1DC;
+  --m7-accent-border: #F5D7A8;
+  --m7-inline-code: #7A3A00;
+  --m7-output-bg: #FFFDF9;
+  --m7-warning: #9A3412;
+  --m7-warning-soft: #FFF4EC;
+  --m7-shadow: 0 1px 2px rgba(31, 18, 8, 0.04), 0 4px 16px rgba(31, 18, 8, 0.05);
+  --m7-nav-bg: #1F1208;
 }
 
 body.quarto-dark {
-  --m7-bg: #0b1020;
-  --m7-surface: #111827;
-  --m7-surface-2: #1a2234;
-  --m7-border: #243049;
-  --m7-text: #d5dbe7;
-  --m7-text-soft: #aab4c8;
-  --m7-text-muted: #8591a8;
-  --m7-heading: #f1f5f9;
-  --m7-accent: #818cf8;
-  --m7-accent-2: #c084fc;
-  --m7-accent-soft: rgba(129, 140, 248, 0.12);
-  --m7-accent-border: rgba(129, 140, 248, 0.35);
-  --m7-inline-code: #c7d2fe;
-  --m7-output-bg: #0e1526;
-  --m7-warning: #fbbf24;
-  --m7-warning-soft: rgba(251, 191, 36, 0.08);
+  --m7-bg: #140C06;
+  --m7-surface: #1F1208;
+  --m7-surface-2: #2A1A0C;
+  --m7-border: #3A2614;
+  --m7-text: #E6D9C8;
+  --m7-text-soft: #C9B8A3;
+  --m7-text-muted: #A8967F;
+  --m7-heading: #F6EEE3;
+  --m7-accent: #FFA31A;
+  --m7-accent-2: #FFB547;
+  --m7-accent-soft: rgba(255, 163, 26, 0.12);
+  --m7-accent-border: rgba(255, 163, 26, 0.35);
+  --m7-inline-code: #FFC46B;
+  --m7-output-bg: #1A1009;
+  --m7-warning: #FDBA74;
+  --m7-warning-soft: rgba(253, 186, 116, 0.08);
   --m7-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
-  --m7-nav-bg: rgba(11, 16, 32, 0.82);
+  --m7-nav-bg: #1F1208;
 }
 
 /* --------------------------------------------------------------------------
@@ -57,7 +61,7 @@ body.quarto-dark {
 body {
   background-color: var(--m7-bg);
   color: var(--m7-text);
-  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 16.5px;
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
@@ -108,7 +112,7 @@ main a:not(.nav-link):not(.anchorjs-link):hover {
 
 h1, h2, h3, h4, h5, h6,
 .h1, .h2, .h3, .h4, .h5, .h6 {
-  font-family: "Inter", system-ui, sans-serif;
+  font-family: "Geist", system-ui, sans-serif;
   color: var(--m7-heading);
   letter-spacing: -0.02em;
 }
@@ -121,20 +125,17 @@ h1, h2, h3, h4, h5, h6,
 
 #title-block-header .title {
   font-size: clamp(2.2rem, 4vw, 3rem);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-  background: linear-gradient(120deg, var(--m7-accent) 0%, var(--m7-accent-2) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  padding-bottom: 0.1em;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+  color: var(--m7-heading);
+  padding-bottom: 0.05em;
 }
 
 main h2,
 main .h2 {
-  font-size: 1.65rem;
-  font-weight: 750;
+  font-size: 1.75rem;
+  font-weight: 500;
   margin-top: 3rem;
   margin-bottom: 1rem;
   padding-bottom: 0;
@@ -149,20 +150,20 @@ main h2::before {
   height: 4px;
   border-radius: 4px;
   margin-bottom: 0.75rem;
-  background: linear-gradient(90deg, var(--m7-accent), var(--m7-accent-2));
+  background: var(--m7-brand);
 }
 
 main h3,
 main .h3 {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: 1.3rem;
+  font-weight: 500;
   margin-top: 2.25rem;
 }
 
 main h4,
 main .h4 {
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 600;
   margin-top: 1.75rem;
   color: var(--m7-text-soft);
 }
@@ -173,59 +174,143 @@ main h2 code, main h3 code, main h4 code {
 }
 
 /* --------------------------------------------------------------------------
-   Navbar
+   Navbar (espresso in light and dark mode)
    -------------------------------------------------------------------------- */
 
 #quarto-header .navbar {
   background-color: var(--m7-nav-bg) !important;
-  backdrop-filter: saturate(180%) blur(14px);
-  -webkit-backdrop-filter: saturate(180%) blur(14px);
-  border-bottom: 1px solid var(--m7-border);
+  border-bottom: 1px solid #3A2614;
   box-shadow: none;
-  padding-top: 0.35rem;
-  padding-bottom: 0.35rem;
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+
+#quarto-header .navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+#quarto-header .navbar-logo {
+  max-height: 30px;
+  width: auto;
+  margin-right: 0;
 }
 
 #quarto-header .navbar-brand .navbar-title,
 #quarto-header .navbar-title {
-  font-weight: 800;
-  font-size: 1.3rem;
+  font-weight: 500;
+  font-size: 1.45rem;
   letter-spacing: -0.03em;
-  background: linear-gradient(120deg, var(--m7-accent), var(--m7-accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent !important;
+  color: #F6EEE3 !important;
 }
 
 #quarto-header .navbar-nav .nav-link {
-  color: var(--m7-text-soft) !important;
+  color: #E6D9C8 !important;
   font-weight: 500;
-  font-size: 0.93rem;
-  padding: 0.4rem 0.75rem !important;
+  font-size: 0.97rem;
+  padding: 0.45rem 0.8rem !important;
   margin: 0 0.1rem;
-  border-radius: 999px;
+  border-radius: 8px;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-#quarto-header .navbar-nav .nav-link:hover {
-  color: var(--m7-accent) !important;
-  background-color: var(--m7-accent-soft);
+#quarto-header .navbar-nav .nav-link:hover,
+#quarto-header .navbar-nav .nav-link.show,
+#quarto-header .navbar-nav .nav-link[aria-expanded="true"] {
+  color: #F6EEE3 !important;
+  background-color: rgba(255, 255, 255, 0.08);
 }
 
 #quarto-header .navbar-nav .nav-link.active {
-  color: var(--m7-accent) !important;
-  background-color: var(--m7-accent-soft);
-  font-weight: 600;
+  color: var(--m7-brand) !important;
+  background-color: rgba(255, 163, 26, 0.1);
 }
 
 #quarto-header .navbar-nav .nav-link .menu-text {
   color: inherit;
 }
 
+/* "Get started" call to action on the right of the navbar */
+#quarto-header .navbar-nav.ms-auto .nav-link[href$="get-started.html"] {
+  background-color: var(--m7-brand);
+  color: #1A0F06 !important;
+  padding: 0.45rem 1.05rem !important;
+  margin-left: 0.5rem;
+}
+
+#quarto-header .navbar-nav.ms-auto .nav-link[href$="get-started.html"]:hover,
+#quarto-header .navbar-nav.ms-auto .nav-link[href$="get-started.html"].active {
+  background-color: var(--m7-brand-hover);
+  color: #1A0F06 !important;
+}
+
 #quarto-header .navbar .bi,
 #quarto-header .quarto-color-scheme-toggle,
-#quarto-header .aa-DetachedSearchButtonIcon {
-  color: var(--m7-text-soft) !important;
+#quarto-header .aa-DetachedSearchButtonIcon,
+#quarto-header .navbar-toggler {
+  color: #E6D9C8 !important;
+}
+
+#quarto-header .quarto-color-scheme-toggle:hover .bi,
+#quarto-header .navbar-nav .nav-link:hover .bi {
+  color: var(--m7-brand) !important;
+}
+
+/* Dropdown menus: a rounded cream panel (espresso in dark mode) */
+#quarto-header .dropdown-menu {
+  background: var(--m7-output-bg);
+  border: 1px solid var(--m7-border);
+  border-radius: 14px;
+  padding: 0.45rem;
+  margin-top: 0.5rem !important;
+  min-width: 13rem;
+  box-shadow: 0 24px 60px rgba(31, 18, 8, 0.28);
+}
+
+#quarto-header .dropdown-item {
+  color: var(--m7-heading);
+  font-weight: 500;
+  font-size: 0.95rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 9px;
+}
+
+#quarto-header .dropdown-item .dropdown-text {
+  color: inherit;
+}
+
+#quarto-header .dropdown-item:hover,
+#quarto-header .dropdown-item:focus {
+  background: var(--m7-surface);
+  color: var(--m7-heading);
+}
+
+#quarto-header .dropdown-item.active,
+#quarto-header .dropdown-item:active {
+  background: var(--m7-accent-soft);
+  color: var(--m7-accent);
+}
+
+@media (max-width: 991.98px) {
+  #quarto-header .dropdown-menu {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding-left: 0.75rem;
+  }
+  #quarto-header .dropdown-item {
+    color: #E6D9C8;
+  }
+  #quarto-header .dropdown-item:hover,
+  #quarto-header .dropdown-item:focus {
+    background: rgba(255, 255, 255, 0.08);
+    color: #F6EEE3;
+  }
+  #quarto-header .navbar-nav.ms-auto .nav-link[href$="get-started.html"] {
+    display: inline-block;
+    margin: 0.5rem 0 0.25rem;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -239,7 +324,7 @@ pre {
 }
 
 code {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.86em;
 }
 
@@ -363,7 +448,7 @@ div.sourceCode:hover .code-copy-button,
   position: absolute;
   top: 0.55rem;
   left: 1.1rem;
-  font-family: "Inter", system-ui, sans-serif;
+  font-family: "Geist", system-ui, sans-serif;
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -531,9 +616,6 @@ hr {
 }
 
 @media (max-width: 991.98px) {
-  #quarto-header .navbar-nav .nav-link {
-    border-radius: 8px;
-  }
   main h2 {
     font-size: 1.45rem;
   }

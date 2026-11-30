@@ -6,8 +6,9 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
+<meta name="description" content="A lightweight R framework for building agents that remember, use tools, stay on budget and hand work to each other.">
 
-<title>mini007</title>
+<title>mini007: multi-agent LLM systems in R – mini007</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -65,6 +66,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="site_libs/quarto-search/fuse.min.js"></script>
 <script src="site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="./">
+<link href="./logo.svg" rel="icon" type="image/svg+xml">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
 <script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
@@ -110,9 +112,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="landing.css">
 </head>
 
-<body class="nav-fixed quarto-light"><script id="quarto-html-before-body" type="application/javascript">
+<body class="nav-fixed m7-home fullcontent quarto-light"><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
       const mode = bsSheetEl.getAttribute("data-mode");
       const bodyEl = window.document.querySelector("body");
@@ -281,6 +284,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
+    <a href="./index.html" class="navbar-brand navbar-brand-logo">
+    <img src="./logo.svg" alt="" class="navbar-logo light-content">
+    <img src="./logo.svg" alt="" class="navbar-logo dark-content">
+    </a>
     <a class="navbar-brand" href="./index.html">
     <span class="navbar-title">mini007</span>
     </a>
@@ -291,52 +298,70 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
             <ul class="navbar-nav navbar-nav-scroll me-auto">
-  <li class="nav-item">
-    <a class="nav-link active" href="./index.html" aria-current="page"> 
-<span class="menu-text">Home</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-agents" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Agents</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-agents">    
+        <li>
+    <a class="dropdown-item" href="./agents.html">
+ <span class="dropdown-text">Agent</span></a>
   </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="./agents.html"> 
-<span class="menu-text">Agents</span></a>
+        <li>
+    <a class="dropdown-item" href="./leadagent.html">
+ <span class="dropdown-text">LeadAgent</span></a>
   </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="./leadagent.html"> 
-<span class="menu-text">LeadAgent</span></a>
+        <li>
+    <a class="dropdown-item" href="./react.html">
+ <span class="dropdown-text">ReActAgent</span></a>
   </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="./react.html"> 
-<span class="menu-text">ReActAgent</span></a>
+        <li>
+    <a class="dropdown-item" href="./router.html">
+ <span class="dropdown-text">RouterAgent</span></a>
   </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="./router.html"> 
-<span class="menu-text">RouterAgent</span></a>
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-guides" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Guides</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-guides">    
+        <li>
+    <a class="dropdown-item" href="./tools.html">
+ <span class="dropdown-text">Tools</span></a>
   </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="./tools.html"> 
-<span class="menu-text">Tools</span></a>
+        <li>
+    <a class="dropdown-item" href="./workflow.html">
+ <span class="dropdown-text">Workflow</span></a>
   </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="./workflow.html"> 
-<span class="menu-text">Workflow</span></a>
+        <li>
+    <a class="dropdown-item" href="./streaming.html">
+ <span class="dropdown-text">Streaming</span></a>
   </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="./streaming.html"> 
-<span class="menu-text">Streaming</span></a>
+        <li>
+    <a class="dropdown-item" href="./learning.html">
+ <span class="dropdown-text">Learning</span></a>
   </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="./learning.html"> 
-<span class="menu-text">Learning</span></a>
+        <li>
+    <a class="dropdown-item" href="./testing.html">
+ <span class="dropdown-text">Testing</span></a>
   </li>  
+    </ul>
+  </li>
   <li class="nav-item">
-    <a class="nav-link" href="./testing.html"> 
-<span class="menu-text">Testing</span></a>
+    <a class="nav-link" href="./NEWS.html"> 
+<span class="menu-text">Changelog</span></a>
   </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item compact">
-    <a class="nav-link" href="https://github.com/feddelegrand7/mini007"> <i class="bi bi-github" role="img">
+    <a class="nav-link" href="https://github.com/feddelegrand7/mini007"> <i class="bi bi-github" role="img" aria-label="mini007 on GitHub">
 </i> 
 <span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./get-started.html"> 
+<span class="menu-text">Get started</span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -347,359 +372,304 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     </nav>
 </header>
 <!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<div id="quarto-content" class="quarto-container page-layout-custom page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul>
-  <li><a href="#welcome-to-mini007" id="toc-welcome-to-mini007" class="nav-link active" data-scroll-target="#welcome-to-mini007">Welcome to <strong>mini007</strong></a>
-  <ul class="collapse">
-  <li><a href="#highlights" id="toc-highlights" class="nav-link" data-scroll-target="#highlights">Highlights</a></li>
-  <li><a href="#installation" id="toc-installation" class="nav-link" data-scroll-target="#installation">Installation</a></li>
-  <li><a href="#key-components" id="toc-key-components" class="nav-link" data-scroll-target="#key-components">Key components</a>
-  <ul class="collapse">
-  <li><a href="#agent" id="toc-agent" class="nav-link" data-scroll-target="#agent"><code>Agent</code></a></li>
-  <li><a href="#leadagent" id="toc-leadagent" class="nav-link" data-scroll-target="#leadagent"><code>LeadAgent</code></a></li>
-  <li><a href="#workflow" id="toc-workflow" class="nav-link" data-scroll-target="#workflow"><code>Workflow</code></a></li>
-  <li><a href="#streaming" id="toc-streaming" class="nav-link" data-scroll-target="#streaming">Streaming</a></li>
-  </ul></li>
-  <li><a href="#get-started" id="toc-get-started" class="nav-link" data-scroll-target="#get-started">Get started</a></li>
-  </ul></li>
-  </ul>
-</nav>
-    </div>
 <!-- main -->
-<main class="content" id="quarto-document-content">
-
-
-<header id="title-block-header" class="quarto-title-block default">
-<div class="quarto-title">
-<h1 class="title">mini007</h1>
-</div>
 
 
 
-<div class="quarto-title-meta">
 
-    
-  
-    
+
+<section class="m7-hero m7-dark" id="m7-hero">
+  <div class="m7-field" aria-hidden="true"></div>
+  <svg class="m7-net" viewbox="0 0 1440 880" preserveaspectratio="xMidYMid slice" aria-hidden="true"><g class="m7-mesh"><line x1="100" y1="170" x2="230" y2="110"></line><line x1="80" y1="480" x2="330" y2="620"></line><line x1="1340" y1="300" x2="1300" y2="140"></line><line x1="1350" y1="730" x2="1220" y2="800"></line></g><g class="m7-links"><line x1="250" y1="330" x2="100" y2="170"></line><line x1="250" y1="330" x2="230" y2="110"></line><line x1="250" y1="330" x2="80" y2="480"></line><line x1="250" y1="330" x2="330" y2="620"></line><line x1="250" y1="330" x2="170" y2="770"></line><line x1="1220" y1="560" x2="1340" y2="300"></line><line x1="1220" y1="560" x2="1300" y2="140"></line><line x1="1220" y1="560" x2="1350" y2="730"></line><line x1="1220" y1="560" x2="1080" y2="680"></line><line x1="1220" y1="560" x2="1220" y2="800"></line></g><g class="m7-pulses"><line style="animation-delay:-0.00s" x1="250" y1="330" x2="100" y2="170"></line><line style="animation-delay:-0.73s" x1="250" y1="330" x2="230" y2="110"></line><line style="animation-delay:-1.46s" x1="80" y1="480" x2="250" y2="330"></line><line style="animation-delay:-2.19s" x1="250" y1="330" x2="330" y2="620"></line><line style="animation-delay:-2.92s" x1="250" y1="330" x2="170" y2="770"></line><line style="animation-delay:-0.05s" x1="1340" y1="300" x2="1220" y2="560"></line><line style="animation-delay:-0.78s" x1="1220" y1="560" x2="1300" y2="140"></line><line style="animation-delay:-1.51s" x1="1220" y1="560" x2="1350" y2="730"></line><line style="animation-delay:-2.24s" x1="1080" y1="680" x2="1220" y2="560"></line><line style="animation-delay:-2.97s" x1="1220" y1="560" x2="1220" y2="800"></line></g><g class="m7-node"><circle cx="100" cy="170" r="5"></circle><text x="112" y="174">researcher</text></g><g class="m7-node"><circle cx="230" cy="110" r="5"></circle><text x="242" y="114">writer</text></g><g class="m7-node"><circle cx="80" cy="480" r="5"></circle><text x="92" y="484">critic</text></g><g class="m7-node"><circle cx="330" cy="620" r="5"></circle><text x="342" y="624">translator</text></g><g class="m7-node"><circle cx="170" cy="770" r="5"></circle><text x="182" y="774">coder</text></g><circle class="m7-halo" cx="250" cy="330" r="9"></circle><g class="m7-node m7-lead"><circle cx="250" cy="330" r="9"></circle><text x="268" y="335">lead</text></g><g class="m7-node"><circle cx="1340" cy="300" r="5"></circle><text x="1328" y="304" text-anchor="end">analyst</text></g><g class="m7-node"><circle cx="1300" cy="140" r="5"></circle><text x="1288" y="144" text-anchor="end">planner</text></g><g class="m7-node"><circle cx="1350" cy="730" r="5"></circle><text x="1338" y="734" text-anchor="end">reviewer</text></g><g class="m7-node"><circle cx="1080" cy="680" r="5"></circle><text x="1068" y="684" text-anchor="end">editor</text></g><g class="m7-node"><circle cx="1220" cy="800" r="5"></circle><text x="1208" y="804" text-anchor="end">fact_checker</text></g><circle class="m7-halo" cx="1220" cy="560" r="9"></circle><g class="m7-node m7-lead"><circle cx="1220" cy="560" r="9"></circle><text x="1202" y="565" text-anchor="end">router</text></g></svg>
+  <div class="m7-wrap m7-hero-copy">
+    <a class="m7-announce" href="NEWS.html">
+      <span class="m7-badge">New</span>
+      ReActAgent, RouterAgent and plan-and-execute
+      <svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+    </a>
+    <h1 class="m7-hero-title">Build multi-agent LLM systems in R</h1>
+    <p class="m7-hero-lead">Agents that remember, use tools, stay on budget and hand work to each other, on any chat model ellmer supports.</p>
+    <div class="m7-actions m7-center">
+      <a class="m7-btn m7-btn-primary" href="get-started.html">Get started <svg width="18" height="18" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+      <a class="m7-btn m7-btn-ghost" href="agents.html">Browse the guides</a>
+    </div>
+    <p class="m7-facts"><span>Open source, MIT licensed</span><span>On CRAN</span><span>Built on ellmer</span></p>
+    <div class="m7-install">
+      <span class="m7-install-label">Install from CRAN</span>
+      <div class="m7-install-box">
+        <span class="m7-prompt">R&gt;</span>
+        <code>install.packages(<span class="m7-str">"mini007"</span>)</code>
+        <button type="button" class="m7-copy-icon" data-copy="install.packages(&quot;mini007&quot;)" aria-label="Copy install command">
+          <svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>
+        </button>
+      </div>
+    </div>
   </div>
-  
-
-
-</header>
-
-
-<section id="welcome-to-mini007" class="level1">
-<h1>Welcome to <strong>mini007</strong></h1>
-<p><code>mini007</code> is a lightweight and extensible R framework for building multi-agent AI systems. It provides three complementary components — <code>Agent</code>, <code>LeadAgent</code>, and <code>Workflow</code> — that can be used independently or combined to tackle complex tasks that benefit from specialised, collaborating LLM workers.</p>
-<blockquote class="blockquote">
-<p><code>mini007</code> relies heavily on the excellent <a href="https://ellmer.tidyverse.org/"><code>ellmer</code></a> package and is compatible with any chat model it supports: OpenAI, Anthropic, Google, Ollama, and more.</p>
-</blockquote>
-<section id="highlights" class="level2">
-<h2 class="anchored" data-anchor-id="highlights">Highlights</h2>
-<ul>
-<li>🧠 <strong>Persistent memory</strong>: every agent maintains its full conversation history with export, import, and summarisation support.</li>
-<li>⚙️ <strong>Task decomposition</strong>: <code>LeadAgent</code> automatically splits a complex prompt into subtasks and delegates each one to the most suitable agent.</li>
-<li>🔀 <strong>Sequential pipelines</strong>: <code>Workflow</code> gives you explicit control over execution order, branching logic, and which handler runs at each step.</li>
-<li>💾 <strong>Caching</strong>: workflow station results are cached by input so subsequent runs skip redundant LLM calls.</li>
-<li>🔧 <strong>Tool support</strong>: register <code>ellmer</code> tools on any agent, or generate new ones from a natural-language description.</li>
-<li>💰 <strong>Budget control</strong>: set a USD spending cap on any agent with a configurable policy (<code>abort</code>, <code>warn</code>, or <code>ask</code>).</li>
-<li>🧑 <strong>Human In The Loop</strong>: pause at specific steps so a human can review, edit, or stop the response before it continues.</li>
-<li>📡 <strong>Streaming</strong>: watch tokens, tool calls, and workflow progress arrive in real time with <code>stream = TRUE</code> or an <code>on_event</code> callback.</li>
-<li>🧠 <strong>Learning</strong>: validate every delegated step, reassign the ones that fall short, and keep track records and lessons in a <code>Memory</code> that later tasks (and sessions) benefit from.</li>
-<li>🌐 <strong>Model-agnostic</strong>: swap the underlying LLM without changing any orchestration logic.</li>
-</ul>
-</section>
-<section id="installation" class="level2">
-<h2 class="anchored" data-anchor-id="installation">Installation</h2>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">"mini007"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</section>
-<section id="key-components" class="level2">
-<h2 class="anchored" data-anchor-id="key-components">Key components</h2>
-<section id="agent" class="level3">
-<h3 class="anchored" data-anchor-id="agent"><code>Agent</code></h3>
-<p>An <code>Agent</code> wraps an <code>ellmer</code> chat object and adds identity (UUID), persistent message history, budget tracking, and tool support. It is the fundamental building block of the framework.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>retrieve_open_ai_credential <span class="ot">&lt;-</span> <span class="cf">function</span>() {</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">Sys.getenv</span>(<span class="st">"OPENAI_API_KEY"</span>)</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>llm <span class="ot">&lt;-</span> ellmer<span class="sc">::</span><span class="fu">chat</span>(</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"openai/gpt-4.1-mini"</span>,</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">credentials =</span> retrieve_open_ai_credential,</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">echo        =</span> <span class="st">"none"</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>researcher <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"researcher"</span>,</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Answer factual questions concisely and accurately."</span>,</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>researcher<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"What is the boiling point of water at high altitude?"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Agents remember the conversation, so follow-up questions work naturally:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>researcher<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Why does it change with altitude?"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Notable methods:</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Method</th>
-<th>Purpose</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>$invoke(prompt, stream)</code></td>
-<td>Send a prompt and get a response, optionally streamed</td>
-</tr>
-<tr class="even">
-<td><code>$keep_last_n_messages(n)</code></td>
-<td>Trim history to the last <em>n</em> turns</td>
-</tr>
-<tr class="odd">
-<td><code>$share_context_with(agent)</code></td>
-<td>Copy recent messages to another agent</td>
-</tr>
-<tr class="even">
-<td><code>$set_budget(amount)</code></td>
-<td>Set a USD spending limit</td>
-</tr>
-<tr class="odd">
-<td><code>$register_tools(...)</code></td>
-<td>Attach <code>ellmer</code> tool objects</td>
-</tr>
-<tr class="even">
-<td><code>$generate_and_register_tool(desc)</code></td>
-<td>Generate a tool from plain English</td>
-</tr>
-<tr class="odd">
-<td><code>$generate_execute_r_code()</code></td>
-<td>Write, validate, and run R code</td>
-</tr>
-<tr class="even">
-<td><code>$validate_response(response, criteria)</code></td>
-<td>LLM-based output verification</td>
-</tr>
-<tr class="odd">
-<td><code>$clone_agent()</code></td>
-<td>Create an independent copy with a new UUID</td>
-</tr>
-<tr class="even">
-<td><code>$export_messages_history(path)</code></td>
-<td>Save conversation to JSON</td>
-</tr>
-<tr class="odd">
-<td><code>$load_messages_history(path)</code></td>
-<td>Restore conversation from JSON</td>
-</tr>
-</tbody>
-</table>
-<hr>
-</section>
-<section id="leadagent" class="level3">
-<h3 class="anchored" data-anchor-id="leadagent"><code>LeadAgent</code></h3>
-<p>A <code>LeadAgent</code> extends <code>Agent</code> with multi-agent orchestration: it decomposes a complex prompt into subtasks and routes each one to the most suitable registered agent, collecting and chaining the results.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>summariser <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"summariser"</span>,</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Summarise the text you receive into three bullet points."</span>,</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>translator <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"translator"</span>,</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Translate the text you receive from English to French."</span>,</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>lead <span class="ot">&lt;-</span> LeadAgent<span class="sc">$</span><span class="fu">new</span>(<span class="at">name =</span> <span class="st">"Lead"</span>, <span class="at">llm_object =</span> llm)</span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>lead<span class="sc">$</span><span class="fu">register_agents</span>(<span class="fu">c</span>(summariser, translator))</span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>lead<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Summarise the history of the Sahara Desert, then translate it into French."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Notable methods:</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Method</th>
-<th>Purpose</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>$register_agents(agents)</code></td>
-<td>Add agents to the pool</td>
-</tr>
-<tr class="even">
-<td><code>$generate_plan(prompt)</code></td>
-<td>Preview task-to-agent assignments before running</td>
-</tr>
-<tr class="odd">
-<td><code>$visualize_plan()</code></td>
-<td>Render the plan as an interactive directed graph</td>
-</tr>
-<tr class="even">
-<td><code>$invoke(prompt)</code></td>
-<td>Decompose, delegate, and return the final answer</td>
-</tr>
-<tr class="odd">
-<td><code>$broadcast(prompt)</code></td>
-<td>Send one prompt to all agents and collect every response</td>
-</tr>
-<tr class="even">
-<td><code>$judge_and_choose_best_response(prompt)</code></td>
-<td>Let the lead pick the best answer from all agents</td>
-</tr>
-<tr class="odd">
-<td><code>$agents_dialog(prompt, id1, id2)</code></td>
-<td>Run an iterative negotiation between two agents</td>
-</tr>
-<tr class="even">
-<td><code>$set_hitl(steps)</code></td>
-<td>Pause at specified steps for human review or editing</td>
-</tr>
-</tbody>
-</table>
-<hr>
-</section>
-<section id="workflow" class="level3">
-<h3 class="anchored" data-anchor-id="workflow"><code>Workflow</code></h3>
-<p>A <code>Workflow</code> is a predefined, sequential pipeline of <strong>Stations</strong> connected by <strong>Routes</strong>. Each Station’s output feeds directly into the next one’s input. You decide the order, the branching conditions, and what runs at each step — the handler can be an <code>Agent</code>, a <code>WorkflowAgent</code>, or a plain R function.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plain R function as a station — no LLM needed</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>clean <span class="ot">&lt;-</span> <span class="cf">function</span>(text) <span class="fu">trimws</span>(<span class="fu">gsub</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">s+"</span>, <span class="st">" "</span>, text))</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>wf <span class="ot">&lt;-</span> Workflow<span class="sc">$</span><span class="fu">new</span>(<span class="at">name =</span> <span class="st">"article-pipeline"</span>, <span class="at">use_cache =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"clean"</span>,    clean)</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"write"</span>,    Agent<span class="sc">$</span><span class="fu">new</span>(</span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"writer"</span>,</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Turn the notes you receive into an engaging paragraph."</span>,</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>))</span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"edit"</span>,     Agent<span class="sc">$</span><span class="fu">new</span>(</span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"editor"</span>,</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Polish the paragraph for grammar and conciseness."</span>,</span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>))</span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"clean"</span>, <span class="st">"write"</span>)</span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"write"</span>, <span class="st">"edit"</span>)</span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">run</span>(<span class="st">"  The  history  of   the  printing   press  "</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Routes can carry a condition function to create branching pipelines:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">from      =</span> <span class="st">"classify"</span>,</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">to        =</span> <span class="st">"positive_reply"</span>,</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">condition =</span> <span class="cf">function</span>(out) <span class="fu">grepl</span>(<span class="st">"positive"</span>, <span class="fu">tolower</span>(out))</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>A finished <code>Workflow</code> can be wrapped as a <code>WorkflowAgent</code> and registered with a <code>LeadAgent</code> or nested inside another <code>Workflow</code>:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>wa <span class="ot">&lt;-</span> wf<span class="sc">$</span><span class="fu">as_agent</span>(<span class="at">name =</span> <span class="st">"article_agent"</span>)</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>lead<span class="sc">$</span><span class="fu">register_agents</span>(<span class="fu">list</span>(wa))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Notable methods:</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Method</th>
-<th>Purpose</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>$add_station(name, handler)</code></td>
-<td>Register a Station (agent or function)</td>
-</tr>
-<tr class="even">
-<td><code>$add_route(from, to, condition)</code></td>
-<td>Connect two Stations, optionally gated by a condition</td>
-</tr>
-<tr class="odd">
-<td><code>$set_entry(name)</code></td>
-<td>Set the starting Station</td>
-</tr>
-<tr class="even">
-<td><code>$run(input)</code></td>
-<td>Execute the pipeline sequentially</td>
-</tr>
-<tr class="odd">
-<td><code>$clear_cache()</code></td>
-<td>Invalidate cached Station results</td>
-</tr>
-<tr class="even">
-<td><code>$set_hitl(steps)</code></td>
-<td>Pause at specified steps for human review or editing</td>
-</tr>
-<tr class="odd">
-<td><code>$as_agent(name, instruction)</code></td>
-<td>Wrap the workflow as a <code>WorkflowAgent</code></td>
-</tr>
-<tr class="even">
-<td><code>$visualize()</code></td>
-<td>Render the pipeline as an interactive directed graph</td>
-</tr>
-</tbody>
-</table>
-</section>
-<section id="streaming" class="level3">
-<h3 class="anchored" data-anchor-id="streaming">Streaming</h3>
-<p>Every <code>Agent</code>, <code>Workflow</code>, and <code>LeadAgent</code> can stream its progress. With <code>stream = TRUE</code>, tokens are printed as they are generated; with an <code>on_event</code> callback you receive typed events (token deltas, tool calls, station and task progress, HITL requests), including those of nested agents. The return value is the same as without streaming.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>researcher<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Explain photosynthesis in two sentences."</span>, <span class="at">stream =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">run</span>(<span class="st">"The history of the printing press"</span>, <span class="at">on_event =</span> <span class="cf">function</span>(event) {</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (event<span class="sc">$</span>type <span class="sc">==</span> <span class="st">"station_started"</span>) <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">&gt;"</span>, event<span class="sc">$</span>data<span class="sc">$</span>station, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (event<span class="sc">$</span>type <span class="sc">==</span> <span class="st">"text_delta"</span>) <span class="fu">cat</span>(event<span class="sc">$</span>text)</span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</section>
-</section>
-<section id="get-started" class="level2">
-<h2 class="anchored" data-anchor-id="get-started">Get started</h2>
-<p>Navigate through the pages in the top navigation bar:</p>
-<ul>
-<li><strong>Agents</strong> — individual agent creation, memory, tools, budgets, and code generation.</li>
-<li><strong>LeadAgent</strong> — multi-agent orchestration, broadcasting, HITL, and agent dialog.</li>
-<li><strong>Tools</strong> — building and registering custom tools.</li>
-<li><strong>Workflow</strong> — sequential pipelines, conditional routing, caching, and nesting.</li>
-<li><strong>Streaming</strong> — real-time tokens, tool calls, and progress events for agents, workflows, and lead agents.</li>
-<li><strong>Learning</strong> — validation, reassignment, track records, and lessons that carry over between sessions.</li>
-<li><strong>Testing</strong> — utilities for writing tests against LLM responses.</li>
-</ul>
-
-
-</section>
 </section>
 
-</main> <!-- /main -->
+<section class="m7-strip m7-cream">
+  <div class="m7-wrap">
+    <p>Swap the model, keep the orchestration. Works with every chat provider <a href="https://ellmer.tidyverse.org/">ellmer</a> supports.</p>
+    <div class="m7-providers">
+      <span>OpenAI</span><span>Anthropic</span><span>Google Gemini</span><span>Mistral</span><span>Ollama</span><span>AWS Bedrock</span><span>Azure OpenAI</span><span>Groq</span>
+    </div>
+  </div>
+</section>
+
+<section class="m7-section m7-dark">
+  <div class="m7-wrap m7-split">
+    <div>
+      <span class="m7-pill">Building blocks</span>
+      <h2 class="m7-h2">Start with one agent. Grow into a team.</h2>
+      <p class="m7-lead">An <code>Agent</code> wraps an ellmer chat with memory, tools and a budget. A <code>LeadAgent</code> splits a complex prompt into subtasks and delegates each one. A <code>Workflow</code> lets you fix the order yourself.</p>
+      <div class="m7-actions">
+        <a class="m7-btn m7-btn-primary" href="agents.html">Read the Agent guide <svg width="18" height="18" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        <a class="m7-btn m7-btn-ghost" href="leadagent.html">See LeadAgent</a>
+      </div>
+    </div>
+    <div class="m7-window">
+      <div class="m7-tabs" role="tablist" aria-label="Code examples">
+        <button type="button" role="tab" id="m7-tab-agent" aria-controls="m7-panel-agent" aria-selected="false" tabindex="-1">Agent</button>
+        <button type="button" role="tab" id="m7-tab-lead" aria-controls="m7-panel-lead" aria-selected="true">LeadAgent</button>
+        <button type="button" role="tab" id="m7-tab-react" aria-controls="m7-panel-react" aria-selected="false" tabindex="-1">ReActAgent</button>
+        <button type="button" role="tab" id="m7-tab-workflow" aria-controls="m7-panel-workflow" aria-selected="false" tabindex="-1">Workflow</button>
+      </div>
+<div id="m7-panel-agent" class="m7-panel" role="tabpanel" aria-labelledby="m7-tab-agent" hidden="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>llm <span class="ot">&lt;-</span> ellmer<span class="sc">::</span><span class="fu">chat</span>(<span class="st">"openai/gpt-4.1-mini"</span>, <span class="at">echo =</span> <span class="st">"none"</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>guide <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"guide"</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"You are a concise guide to Algerian history."</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">set_budget</span>(<span class="fl">0.50</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"When did Algeria gain its independence?"</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Which agreement led to it?"</span>)  <span class="co"># it remembers</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="m7-panel-lead" class="m7-panel" role="tabpanel" aria-labelledby="m7-tab-lead">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>historian <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"historian"</span>,</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Summarise the topic in three bullet points."</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>translator <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"translator"</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Translate the text into Arabic."</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>lead <span class="ot">&lt;-</span> LeadAgent<span class="sc">$</span><span class="fu">new</span>(<span class="at">name =</span> <span class="st">"Lead"</span>, <span class="at">llm_object =</span> llm)</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>lead<span class="sc">$</span><span class="fu">register_agents</span>(<span class="fu">c</span>(historian, translator))</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>lead<span class="sc">$</span><span class="fu">invoke</span>(</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Summarise the Casbah of Algiers' history, then translate it."</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="m7-plan">
+  <div class="m7-plan-title">Plan</div>
+  <div class="m7-plan-grid">
+    <span class="m7-plan-n">01</span><span class="m7-plan-agent">historian</span><span>Summarise the history of the Casbah of Algiers</span>
+    <span class="m7-plan-n">02</span><span class="m7-plan-agent">translator</span><span>Translate the summary into Arabic</span>
+  </div>
+</div>
+</div>
+<div id="m7-panel-react" class="m7-panel" role="tabpanel" aria-labelledby="m7-tab-react" hidden="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># wilayas: a data frame with one row per Algerian province</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>wilaya_population <span class="ot">&lt;-</span> ellmer<span class="sc">::</span><span class="fu">tool</span>(</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">function</span>(wilaya) wilayas[wilayas<span class="sc">$</span>name <span class="sc">==</span> wilaya, <span class="st">"population"</span>],</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"wilaya_population"</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">description =</span> <span class="st">"Population of one Algerian wilaya."</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">arguments   =</span> <span class="fu">list</span>(<span class="at">wilaya =</span> ellmer<span class="sc">::</span><span class="fu">type_string</span>(<span class="st">"e.g. 'Oran'"</span>))</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>analyst <span class="ot">&lt;-</span> ReActAgent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"analyst"</span>,</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Answer questions about Algerian wilayas."</span>,</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm,</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">tools       =</span> <span class="fu">list</span>(wilaya_population)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>analyst<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Which has more inhabitants: Oran or Constantine?"</span>)</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>analyst<span class="sc">$</span><span class="fu">print_trace</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="m7-panel-workflow" class="m7-panel" role="tabpanel" aria-labelledby="m7-tab-workflow" hidden="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>clean <span class="ot">&lt;-</span> <span class="cf">function</span>(text) <span class="fu">trimws</span>(<span class="fu">gsub</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">s+"</span>, <span class="st">" "</span>, text))</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>wf <span class="ot">&lt;-</span> Workflow<span class="sc">$</span><span class="fu">new</span>(<span class="at">name =</span> <span class="st">"travel-article"</span>, <span class="at">use_cache =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"clean"</span>, clean)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"write"</span>, Agent<span class="sc">$</span><span class="fu">new</span>(<span class="st">"writer"</span>, <span class="st">"Write a paragraph."</span>, llm))</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"edit"</span>,  Agent<span class="sc">$</span><span class="fu">new</span>(<span class="st">"editor"</span>, <span class="st">"Polish the text."</span>, llm))</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"clean"</span>, <span class="st">"write"</span>)</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"write"</span>, <span class="st">"edit"</span>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">run</span>(<span class="st">"  Tassili n'Ajjer:  rock art,  sandstone forests  "</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+    </div>
+  </div>
+</section>
+
+<section class="m7-section m7-cream">
+  <div class="m7-wrap">
+    <h2 class="m7-h2 m7-center">Pick the pattern that fits the task</h2>
+    <p class="m7-lead m7-center m7-narrow">Every class is an R6 object you can use alone, register with a lead, or drop into a workflow.</p>
+    <div class="m7-cards">
+      <a class="m7-card" href="agents.html">
+        <span class="m7-card-label">Agent</span>
+        <span class="m7-card-title">One LLM with memory, tools and a spending cap</span>
+        <span class="m7-card-foot"><code>$invoke()</code><span>Follow-ups just work: history is kept, exported and reloaded.</span></span>
+      </a>
+      <a class="m7-card" href="leadagent.html">
+        <span class="m7-card-label">LeadAgent</span>
+        <span class="m7-card-title">Split a complex task and delegate each part</span>
+        <span class="m7-card-foot"><code>$generate_plan()</code><span>Preview who does what before anything runs.</span></span>
+      </a>
+      <a class="m7-card" href="react.html">
+        <span class="m7-card-label">ReActAgent</span>
+        <span class="m7-card-title">Think, call a tool, observe, until it can answer</span>
+        <span class="m7-card-foot"><code>$trace</code><span>Every step of the last run as a data frame.</span></span>
+      </a>
+      <a class="m7-card" href="router.html">
+        <span class="m7-card-label">RouterAgent</span>
+        <span class="m7-card-title">Send each request to the one agent that fits it</span>
+        <span class="m7-card-foot"><code>$route()</code><span>See the choice and its reason without running it.</span></span>
+      </a>
+      <a class="m7-card" href="workflow.html">
+        <span class="m7-card-label">Workflow</span>
+        <span class="m7-card-title">Stations and routes you control, step by step</span>
+        <span class="m7-card-foot"><code>$run()</code><span>Results cached by input, so reruns skip LLM calls.</span></span>
+      </a>
+      <a class="m7-card" href="learning.html">
+        <span class="m7-card-label">Memory</span>
+        <span class="m7-card-title">Agents that learn from the tasks they have done</span>
+        <span class="m7-card-foot"><code>$set_memory()</code><span>Track records and lessons that carry across sessions.</span></span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="m7-section m7-dark">
+  <div class="m7-wrap m7-split m7-split-narrow">
+    <div>
+      <span class="m7-pill">In control</span>
+      <h2 class="m7-h2 m7-h2-sm">Guardrails are methods, not add-ons</h2>
+      <p class="m7-lead">Spending caps, human review and LLM-judged checks live on the objects you already have.</p>
+      <div class="m7-actions">
+        <a class="m7-btn m7-btn-primary" href="learning.html">Learning guide <svg width="18" height="18" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        <a class="m7-btn m7-btn-ghost" href="testing.html">Testing guide</a>
+      </div>
+    </div>
+    <div class="m7-grid6">
+      <div class="m7-cell">
+        <svg width="32" height="32" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M14.5 9.5c-.4-.9-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1.1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.1 0-2.1-.6-2.5-1.5M12 6.5v1.5M12 16v1.5"></path></svg>
+        <div><h3>Budget caps</h3><p>Abort, warn or ask when an agent reaches its USD limit</p></div>
+      </div>
+      <div class="m7-cell">
+        <svg width="32" height="32" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg>
+        <div><h3>Human in the loop</h3><p>Pause at chosen steps to review, edit or stop</p></div>
+      </div>
+      <div class="m7-cell">
+        <svg width="32" height="32" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M8.5 12l2.5 2.5 4.5-5"></path></svg>
+        <div><h3>Validation</h3><p>Score each delegated step and reassign weak ones</p></div>
+      </div>
+      <div class="m7-cell">
+        <svg width="32" height="32" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>
+        <div><h3>Streaming</h3><p>Tokens, tool calls and progress events as they happen</p></div>
+      </div>
+      <div class="m7-cell">
+        <svg width="32" height="32" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"></ellipse><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path></svg>
+        <div><h3>Caching</h3><p>Workflow stations skip work they have already done</p></div>
+      </div>
+      <div class="m7-cell">
+        <svg width="32" height="32" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"></path><path d="M7.5 15h9"></path></svg>
+        <div><h3>Testing</h3><p>LLM-as-judge checks that run under testthat</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="m7-section m7-cream m7-center">
+  <div class="m7-wrap">
+    <span class="m7-pill">Recent releases</span>
+    <h2 class="m7-h2">What's new in mini007</h2>
+    <div class="m7-cards m7-left">
+      <a class="m7-card m7-card-short" href="NEWS.html">
+        <span class="m7-card-label">Development version <span class="m7-badge">New</span></span>
+        <span class="m7-card-title">ReAct and router agents, plan-and-execute, and agents that learn</span>
+        <span class="m7-card-note">Plus streaming for agents, workflows and lead agents, and custom model prices.</span>
+      </a>
+      <a class="m7-card m7-card-short" href="NEWS.html">
+        <span class="m7-card-label">0.5.0</span>
+        <span class="m7-card-title">Pause and resume human review, parallel workflow stations</span>
+        <span class="m7-card-note">Clearer errors when an LLM or tool call fails, instead of an opaque crash.</span>
+      </a>
+      <a class="m7-card m7-card-short" href="NEWS.html">
+        <span class="m7-card-label">0.4.0</span>
+        <span class="m7-card-title">The Workflow class: full control over a pipeline of agents</span>
+        <span class="m7-card-note">Stations, conditional routes, caching and nesting as an agent.</span>
+      </a>
+    </div>
+    <a class="m7-more" href="NEWS.html">Read the full changelog <svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+  </div>
+</section>
+
+<section class="m7-section m7-dark m7-start">
+  <div class="m7-wrap m7-center">
+    <h2 class="m7-h2">Your first agent in two steps</h2>
+    <p class="m7-lead">Bring an API key for any provider ellmer supports.</p>
+    <div class="m7-steps">
+      <div class="m7-step">
+        <div class="m7-step-head"><span><svg width="10" height="10" viewbox="0 0 10 10" aria-hidden="true"><path d="M5 0L10 5L5 10L0 5Z" fill="currentColor"></path></svg>01 Install</span></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">"mini007"</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co"># or the development version</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>pak<span class="sc">::</span><span class="fu">pak</span>(<span class="st">"feddelegrand7/mini007"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+      </div>
+      <div class="m7-step">
+        <div class="m7-step-head"><span><svg width="10" height="10" viewbox="0 0 10 10" aria-hidden="true"><path d="M5 0L10 5L5 10L0 5Z" fill="currentColor"></path></svg>02 Create an agent</span></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(mini007)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>llm   <span class="ot">&lt;-</span> ellmer<span class="sc">::</span><span class="fu">chat</span>(<span class="st">"openai/gpt-4.1-mini"</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>guide <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(<span class="st">"guide"</span>, <span class="st">"Answer briefly."</span>, llm)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Highest mountain in Algeria?"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+      </div>
+    </div>
+    <p class="m7-facts m7-facts-dot"><span>Free and open source</span><i aria-hidden="true"></i><span>Questions? Ask Robert, the docs chatbot, on any page</span></p>
+  </div>
+</section>
+
+<footer class="m7-footer m7-dark">
+  <div class="m7-wrap">
+    <div class="m7-foot-grid">
+      <div>
+        <a class="m7-foot-brand" href="index.html">
+          <img src="logo.svg" alt="" width="40" height="40">
+          <span>mini007</span>
+        </a>
+        <p>A lightweight R framework for orchestrating multi-agent LLM systems.</p>
+      </div>
+      <nav aria-label="Agents">
+        <h3>Agents</h3>
+        <a href="agents.html">Agent</a><a href="leadagent.html">LeadAgent</a><a href="react.html">ReActAgent</a><a href="router.html">RouterAgent</a>
+      </nav>
+      <nav aria-label="Guides">
+        <h3>Guides</h3>
+        <a href="tools.html">Tools</a><a href="workflow.html">Workflow</a><a href="streaming.html">Streaming</a><a href="learning.html">Learning</a><a href="testing.html">Testing</a>
+      </nav>
+      <nav aria-label="Project">
+        <h3>Project</h3>
+        <a href="https://github.com/feddelegrand7/mini007">GitHub</a><a href="https://cran.r-project.org/package=mini007">CRAN</a><a href="NEWS.html">Changelog</a><a href="https://github.com/feddelegrand7/mini007/issues">Report an issue</a>
+      </nav>
+    </div>
+    <div class="m7-foot-bottom"><span>MIT License</span><span>Built with Quarto</span></div>
+  </div>
+</footer>
+
+
+
+
 <script src="chatbot.js" defer=""></script>
+<script src="landing.js" defer=""></script>
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     // Ensure there is a toggle, if there isn't float one in the top right

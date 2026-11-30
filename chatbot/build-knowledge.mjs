@@ -16,7 +16,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const siteUrl = "https://mini007.com/";
 
 const pages = [
-  ["index.qmd", "Home"],
+  ["get-started.qmd", "Get started"],
   ["agents.qmd", "Agents"],
   ["leadagent.qmd", "LeadAgent"],
   ["react.qmd", "ReActAgent"],
