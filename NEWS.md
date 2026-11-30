@@ -1,5 +1,22 @@
 # mini007 (development version)
 
+#### Designing workflows
+
+- New `ArchitectAgent`: an agent that designs and builds a multi-agent
+  `Workflow` for you. `$design(goal)` interviews you one question at a time
+  (the task and its prompts, the expected output, whether cost, reliability
+  or speed matters most, which models to use, how many agents, a budget, a
+  review step, parallelism), shows a blueprint, revises it on your feedback
+  and builds it once you approve.
+- The blueprint gives each agent a system prompt, a task, one of the models
+  you passed in `models`, an effort level (`"low"`, `"medium"` or `"high"`)
+  and the agents whose results it needs. Agents that do not depend on each
+  other share a stage and run as a parallel group.
+- The steps are also available one by one: `$interview()`,
+  `$draft_blueprint()`, `$revise(feedback)` and `$build(parallel = TRUE)`.
+  The questions go through `ask`, a `function(question, options)`, so they
+  can come from somewhere other than the console.
+
 #### Plan-and-execute
 
 - New `Agent$plan_and_execute(prompt, max_steps = 6)`: the agent first
