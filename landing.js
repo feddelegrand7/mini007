@@ -1,5 +1,5 @@
-// mini007 landing page: the reactive dot field behind the hero, the code
-// example tabs and the install copy button. Loaded only on index.html.
+// mini007 landing page: the reactive dot field behind the hero, the class
+// picker and the install copy button. Loaded only on index.html.
 (function () {
   "use strict";
 
@@ -70,11 +70,11 @@
   }
 
   // ---------------------------------------------------------------------
-  // Code example tabs (Agent / LeadAgent / ReActAgent / Workflow)
+  // Class picker: each class in the list shows its code example
   // ---------------------------------------------------------------------
   function initTabs() {
     var tabs = Array.prototype.slice.call(
-      document.querySelectorAll(".m7-tabs [role='tab']")
+      document.querySelectorAll(".m7-picker [role='tab']")
     );
     if (!tabs.length) return;
 
@@ -93,8 +93,8 @@
       tab.addEventListener("click", function () { select(tab, false); });
       tab.addEventListener("keydown", function (e) {
         var next = null;
-        if (e.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
-        if (e.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+        if (e.key === "ArrowDown" || e.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
+        if (e.key === "ArrowUp" || e.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
         if (e.key === "Home") next = tabs[0];
         if (e.key === "End") next = tabs[tabs.length - 1];
         if (next) { e.preventDefault(); select(next, true); }

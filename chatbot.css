@@ -1,5 +1,5 @@
 /* mini007 docs chatbot: floating button and chat window.
-   Uses the colour variables from styles.css, so it follows light/dark mode. */
+   Uses the colour variables from styles.css. */
 
 .m7c-launcher {
   overflow: hidden;

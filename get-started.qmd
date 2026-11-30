@@ -19,9 +19,17 @@ library(mini007)
 ## Overview
 
 `mini007` is a lightweight and extensible R framework for building multi-agent
-AI systems. It provides three complementary components — `Agent`,
-`LeadAgent`, and `Workflow` — that can be used independently or combined to
-tackle complex tasks that benefit from specialised, collaborating LLM workers.
+AI systems. It provides five complementary classes that can be used
+independently or combined to tackle complex tasks that benefit from
+specialised, collaborating LLM workers:
+
+| Class | What it does |
+|----|------------|
+| `Agent` | One LLM with memory, tools and a spending cap |
+| `ReActAgent` | Thinks, calls a tool, observes the result, and repeats until it can answer |
+| `LeadAgent` | Splits a complex task into subtasks and delegates each one to the best agent |
+| `RouterAgent` | Sends each request, whole, to the one agent best suited to it |
+| `Workflow` | A pipeline of stations and routes whose order you control |
 
 > `mini007` relies heavily on the excellent
 > [`ellmer`](https://ellmer.tidyverse.org/) package and is compatible with any
@@ -33,6 +41,10 @@ tackle complex tasks that benefit from specialised, collaborating LLM workers.
   history with export, import, and summarisation support.
 - ⚙️ **Task decomposition**: `LeadAgent` automatically splits a complex
   prompt into subtasks and delegates each one to the most suitable agent.
+- 🔁 **Reasoning with tools**: `ReActAgent` alternates thinking, tool calls
+  and observations until it can answer, and keeps a trace of every step.
+- 🧭 **Routing**: `RouterAgent` hands each request to the one agent that
+  fits it and tells you why it chose that agent.
 - 🔀 **Sequential pipelines**: `Workflow` gives you explicit control over
   execution order, branching logic, and which handler runs at each step.
 - 💾 **Caching**: workflow station results are cached by input so subsequent
@@ -83,18 +95,18 @@ llm <- ellmer::chat(
 #| eval: false
 researcher <- Agent$new(
   name        = "researcher",
-  instruction = "Answer factual questions concisely and accurately.",
+  instruction = "Answer factual questions about Algeria concisely and accurately.",
   llm_object  = llm
 )
 
-researcher$invoke("What is the boiling point of water at high altitude?")
+researcher$invoke("What is the highest mountain in Algeria?")
 ```
 
 Agents remember the conversation, so follow-up questions work naturally:
 
 ```{r}
 #| eval: false
-researcher$invoke("Why does it change with altitude?")
+researcher$invoke("In which mountain range is it?")
 ```
 
 Notable methods:
@@ -115,6 +127,45 @@ Notable methods:
 
 ---
 
+### `ReActAgent`
+
+A `ReActAgent` is an `Agent` that works in a loop: it thinks about what it
+still needs, calls one of its tools, reads the result, and repeats until it can
+answer. `max_steps` caps the number of tool calls in one run, and every step is
+recorded.
+
+```{r}
+#| eval: false
+# wilayas: a data frame with one row per Algerian province
+population <- ellmer::tool(
+  function(wilaya) wilayas$population[wilayas$name == wilaya],
+  name        = "population",
+  description = "Population of one Algerian wilaya.",
+  arguments   = list(wilaya = ellmer::type_string("Wilaya name, e.g. 'Oran'."))
+)
+
+analyst <- ReActAgent$new(
+  name        = "analyst",
+  instruction = "Answer questions about Algerian wilayas.",
+  llm_object  = llm,
+  tools       = list(population),
+  max_steps   = 6
+)
+
+analyst$invoke("Which has more inhabitants: Oran or Constantine?")
+analyst$print_trace()
+```
+
+Notable methods and fields:
+
+| Method | Purpose |
+|---|---|
+| `$invoke(prompt)` | Run the think / act / observe loop and return the final answer |
+| `$print_trace()` | Print each step of the last run: thoughts, tool calls and observations |
+| `$trace` | The same steps as a data frame, one row per step |
+
+---
+
 ### `LeadAgent`
 
 A `LeadAgent` extends `Agent` with multi-agent orchestration: it decomposes a
@@ -131,14 +182,14 @@ summariser <- Agent$new(
 
 translator <- Agent$new(
   name        = "translator",
-  instruction = "Translate the text you receive from English to French.",
+  instruction = "Translate the text you receive from English to Arabic.",
   llm_object  = llm
 )
 
 lead <- LeadAgent$new(name = "Lead", llm_object = llm)
 lead$register_agents(c(summariser, translator))
 
-lead$invoke("Summarise the history of the Sahara Desert, then translate it into French.")
+lead$invoke("Summarise the history of the Casbah of Algiers, then translate it into Arabic.")
 ```
 
 Notable methods:
@@ -153,6 +204,53 @@ Notable methods:
 | `$judge_and_choose_best_response(prompt)` | Let the lead pick the best answer from all agents |
 | `$agents_dialog(prompt, id1, id2)` | Run an iterative negotiation between two agents |
 | `$set_hitl(steps)` | Pause at specified steps for human review or editing |
+
+---
+
+### `RouterAgent`
+
+Where a `LeadAgent` splits a request into several subtasks, a `RouterAgent`
+sends the whole request to the single agent that fits it best. Each registered
+agent's name becomes a route, and its instruction tells the router when to
+choose it.
+
+```{r}
+#| eval: false
+historian <- Agent$new(
+  name        = "historian",
+  instruction = "Answer questions about Algerian history.",
+  llm_object  = llm
+)
+
+travel <- Agent$new(
+  name        = "travel",
+  instruction = "Plan trips across Algeria's wilayas.",
+  llm_object  = llm
+)
+
+router <- RouterAgent$new(name = "desk", llm_object = llm)
+router$register_agents(list(historian, travel))
+
+router$invoke("When is the best season to visit Djanet?")
+```
+
+`$route()` returns the decision without running the chosen agent:
+
+```{r}
+#| eval: false
+decision <- router$route("Who founded the city of Tlemcen?")
+decision$agent_name
+decision$reason
+```
+
+Notable methods:
+
+| Method | Purpose |
+|---|---|
+| `$register_agents(agents)` | Add the agents to route between |
+| `$route_names()` | List the available routes |
+| `$route(prompt)` | Choose an agent and give the reason, without running it |
+| `$invoke(prompt)` | Route the request and return the chosen agent's answer |
 
 ---
 
@@ -185,7 +283,7 @@ wf$add_station("edit",     Agent$new(
 wf$add_route("clean", "write")
 wf$add_route("write", "edit")
 
-wf$run("  The  history  of   the  printing   press  ")
+wf$run("  Tassili n'Ajjer:   rock  art,   sandstone   forests  ")
 ```
 
 Routes can carry a condition function to create branching pipelines:
@@ -223,7 +321,7 @@ Notable methods:
 
 ### Streaming
 
-Every `Agent`, `Workflow`, and `LeadAgent` can stream its progress. With
+Every `Agent`, `ReActAgent`, `LeadAgent`, `RouterAgent` and `Workflow` can stream its progress. With
 `stream = TRUE`, tokens are printed as they are generated; with an `on_event`
 callback you receive typed events (token deltas, tool calls, station and task
 progress, HITL requests), including those of nested agents. The return value
@@ -231,9 +329,9 @@ is the same as without streaming.
 
 ```{r}
 #| eval: false
-researcher$invoke("Explain photosynthesis in two sentences.", stream = TRUE)
+researcher$invoke("Describe the Roman ruins of Timgad in two sentences.", stream = TRUE)
 
-wf$run("The history of the printing press", on_event = function(event) {
+wf$run("Tassili n'Ajjer rock art", on_event = function(event) {
   if (event$type == "station_started") cat("\n>", event$data$station, "\n")
   if (event$type == "text_delta") cat(event$text)
 })
@@ -243,9 +341,9 @@ wf$run("The history of the printing press", on_event = function(event) {
 
 The **Agents** and **Guides** menus in the top bar lead to every page:
 
-- **Agents** — individual agent creation, memory, tools, budgets, and code generation.
-- **LeadAgent** — multi-agent orchestration, broadcasting, HITL, and agent dialog.
+- **Agent** — individual agent creation, memory, tools, budgets, and code generation.
 - **ReActAgent** — agents that think, call tools and observe in a loop until they can answer.
+- **LeadAgent** — multi-agent orchestration, broadcasting, HITL, and agent dialog.
 - **RouterAgent** — send each request, whole, to the one agent best suited to it.
 - **Tools** — building and registering custom tools.
 - **Workflow** — sequential pipelines, conditional routing, caching, and nesting.
