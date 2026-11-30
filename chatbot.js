@@ -9,6 +9,7 @@
 
   var ENDPOINT = "https://mini007-chat.mini007.workers.dev/chat";
   var STORAGE_KEY = "mini007-chat-history";
+  var SESSION_KEY = "mini007-chat-session";
   var MAX_QUESTION_CHARS = 400;
   var MAX_HISTORY_SENT = 4;
   var WELCOME =
@@ -66,7 +67,7 @@
     '<textarea class="m7c-input" rows="1" maxlength="' + MAX_QUESTION_CHARS + '" placeholder="Ask about mini007..." aria-label="Your question"></textarea>' +
     '<button type="submit" class="m7c-send" aria-label="Send">' + ICONS.send + "</button>" +
     "</form>" +
-    '<div class="m7c-footnote">AI answers can be wrong: check the docs for details.</div>' +
+    '<div class="m7c-footnote">Questions are stored anonymously to improve Robert. AI answers can be wrong.</div>' +
     "</section>";
 
   var launcher = root.querySelector(".m7c-launcher");
@@ -105,6 +106,7 @@
   });
 
   reset.addEventListener("click", function () {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
     history = [];
     saveHistory();
     render();
@@ -156,7 +158,7 @@
     fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: messages }),
+      body: JSON.stringify({ messages: messages, session_id: sessionId(), page: location.pathname }),
     })
       .then(function (response) {
         return response.json().catch(function () { return {}; }).then(function (data) {
@@ -279,6 +281,21 @@
   function autoGrow() {
     input.style.height = "auto";
     input.style.height = Math.min(input.scrollHeight, 110) + "px";
+  }
+
+  // A random id for this tab's conversation, so its questions can be grouped
+  // in the logs. It says nothing about who the visitor is.
+  function sessionId() {
+    try {
+      var id = sessionStorage.getItem(SESSION_KEY);
+      if (!id) {
+        id = window.crypto && crypto.randomUUID ? crypto.randomUUID() : null;
+        if (id) sessionStorage.setItem(SESSION_KEY, id);
+      }
+      return id;
+    } catch (e) {
+      return null;
+    }
   }
 
   // The conversation survives page changes within the tab.

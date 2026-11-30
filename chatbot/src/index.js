@@ -17,6 +17,7 @@ const MAX_TURNS = 4;               // past messages kept from the conversation
 const MAX_QUESTION_CHARS = 400;
 const MAX_ANSWER_CHARS = 600;      // for earlier answers sent back as history
 const MAX_HISTORY_CHARS = 1500;    // all kept messages together
+const LOG_RETENTION_DAYS = 180;    // logged questions are deleted after this
 
 export const REFUSAL = "I can only answer questions about mini007.";
 
@@ -34,7 +35,17 @@ The documentation of mini007 follows, one <page> per page of the website.
 ${KNOWLEDGE}`;
 
 export default {
-  async fetch(request, env) {
+  // Daily cron (see wrangler.toml): forget questions older than the retention period.
+  async scheduled(event, env, ctx) {
+    if (!env.LOGS) return;
+    ctx.waitUntil(
+      env.LOGS.prepare(
+        "DELETE FROM questions WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)"
+      ).bind(`-${LOG_RETENTION_DAYS} days`).run()
+    );
+  },
+
+  async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
     const allowed = allowedOrigins(env);
     const cors = corsHeaders(origin, allowed);
@@ -80,17 +91,84 @@ export default {
       return json({ error: `Please ask a question of at most ${MAX_QUESTION_CHARS} characters.` }, 400, cors);
     }
 
-    let answer;
+    // What gets logged with the question. Logging runs after the response
+    // is sent (ctx.waitUntil), so it never slows the answer down, and a
+    // logging failure never breaks the chat.
+    const entry = {
+      ...describeVisitor(request),
+      session_id: cleanSessionId(body.session_id),
+      page: cleanPage(body.page),
+      turn: messages.filter((m) => m.role === "user").length,
+      question: messages[messages.length - 1].content,
+    };
+    const started = Date.now();
+
+    let result;
     try {
-      answer = await askOpenAI(env, messages);
+      result = await askOpenAI(env, messages);
     } catch (error) {
       console.log("OpenAI request failed:", error && error.message);
+      logQuestion(env, ctx, { ...entry, status: "error", latency_ms: Date.now() - started });
       return json({ error: "The assistant is not available right now. Please try again later." }, 502, cors);
     }
 
-    return json({ answer: limitSentences(answer, MAX_SENTENCES) }, 200, cors);
+    const answer = limitSentences(result.text, MAX_SENTENCES);
+    logQuestion(env, ctx, {
+      ...entry,
+      answer,
+      status: answer === REFUSAL ? "refused" : "answered",
+      ...result.usage,
+      latency_ms: Date.now() - started,
+    });
+
+    return json({ answer }, 200, cors);
   },
 };
+
+function logQuestion(env, ctx, entry) {
+  if (!env.LOGS) return;
+  const columns = [
+    "session_id", "turn", "page", "question", "answer", "status",
+    "country", "region", "city", "timezone", "language", "device", "browser",
+    "input_tokens", "cached_tokens", "output_tokens", "latency_ms",
+  ];
+  const insert = env.LOGS.prepare(
+    `INSERT INTO questions (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`
+  ).bind(...columns.map((c) => (entry[c] === undefined ? null : entry[c])));
+
+  ctx.waitUntil(insert.run().catch((error) => console.log("Logging failed:", error && error.message)));
+}
+
+// Approximate location (from Cloudflare, no IP address kept), the browser's
+// preferred language and a coarse device and browser name.
+export function describeVisitor(request) {
+  const cf = request.cf || {};
+  const ua = request.headers.get("User-Agent") || "";
+  const language = (request.headers.get("Accept-Language") || "").split(",")[0].trim().slice(0, 20);
+  return {
+    country: cf.country || null,
+    region: cf.region || null,
+    city: cf.city || null,
+    timezone: cf.timezone || null,
+    language: language || null,
+    device: /Mobi|Android|iPhone|iPad/i.test(ua) ? "mobile" : "desktop",
+    browser: /Edg\//.test(ua) ? "Edge"
+      : /Firefox\//.test(ua) ? "Firefox"
+      : /Chrome\//.test(ua) ? "Chrome"
+      : /Safari\//.test(ua) ? "Safari"
+      : "Other",
+  };
+}
+
+// The widget sends a random UUID per browser tab; anything else is dropped.
+export function cleanSessionId(value) {
+  return typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value) ? value.toLowerCase() : null;
+}
+
+// The page path the question was asked from, e.g. "/react.html".
+export function cleanPage(value) {
+  return typeof value === "string" && /^\/[\w./#-]{0,120}$/.test(value) ? value : null;
+}
 
 async function askOpenAI(env, messages) {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -117,7 +195,15 @@ async function askOpenAI(env, messages) {
   if (typeof text !== "string" || !text.trim()) {
     throw new Error("OpenAI returned an empty answer");
   }
-  return text.trim();
+  const usage = data.usage || {};
+  return {
+    text: text.trim(),
+    usage: {
+      input_tokens: usage.prompt_tokens ?? null,
+      cached_tokens: (usage.prompt_tokens_details && usage.prompt_tokens_details.cached_tokens) ?? null,
+      output_tokens: usage.completion_tokens ?? null,
+    },
+  };
 }
 
 // Keep the last few turns, only plain user/assistant text, within size

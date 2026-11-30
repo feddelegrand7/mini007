@@ -15,5 +15,15 @@ namespace_id = "1001"
   limit = 8
   period = 60
 
+# Questions asked to the bot, with their metadata (see migrations/).
+[[d1_databases]]
+binding = "LOGS"
+database_name = "mini007-chat-logs"
+database_id = "9a63ce93-3a8c-4c41-8371-29290abdfefd"
+
+# Every day at 03:00 UTC, delete logged questions older than 180 days.
+[triggers]
+crons = ["0 3 * * *"]
+
 # The OpenAI key is a secret, set once with:
 #   npx wrangler secret put OPENAI_API_KEY

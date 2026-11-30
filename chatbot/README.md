@@ -4,7 +4,7 @@ The chat button on the documentation site sends questions to a small
 Cloudflare Worker (`src/index.js`). The Worker holds the OpenAI key as a
 secret, adds the system prompt and the whole documentation, and enforces the
 rules: mini007 questions only, at most 3 sentences, short conversations, and
-8 questions per minute per visitor. The key never reaches the website.
+8 questions per minute per visitor. It also logs each question (see below). The key never reaches the website.
 
 The website side is `chatbot.js` and `chatbot.css` at the root of the
 repository. Quarto copies them into `docs/` and adds the script to every page
@@ -30,6 +30,35 @@ pages and redeploy:
 ```sh
 node chatbot/build-knowledge.mjs
 cd chatbot && npx wrangler deploy
+```
+
+## Logged questions
+
+Every question is stored in the Cloudflare D1 database `mini007-chat-logs`
+(table `questions`, schema in `migrations/`), with its answer, its outcome
+(`answered`, `refused` or `error`), the page it was asked from, an approximate
+location (country, region, city, timezone), the browser language, device and
+browser name, a random conversation id, the tokens used and the response
+time. No IP address or full user agent is kept, and a daily job deletes
+questions older than 180 days (`LOG_RETENTION_DAYS` in `src/index.js`). The
+chat window tells visitors that questions are stored.
+
+Read them from the `chatbot/` folder:
+
+```sh
+# The 20 most recent questions
+npx wrangler d1 execute mini007-chat-logs --remote \
+  --command "SELECT created_at, country, city, status, question FROM questions ORDER BY id DESC LIMIT 20"
+
+# Everything, as JSON
+npx wrangler d1 execute mini007-chat-logs --remote --json \
+  --command "SELECT * FROM questions" > questions.json
+```
+
+and in R:
+
+```r
+questions <- jsonlite::fromJSON("chatbot/questions.json")$results[[1]]
 ```
 
 ## Settings
