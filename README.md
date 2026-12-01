@@ -22,4 +22,13 @@ agents, orchestrate them through a lead agent that decomposes and
 delegates complex tasks, and wire them together into explicit sequential
 pipelines called Workflows, all built on top of the excellent
 [`ellmer`](https://ellmer.tidyverse.org/) package and compatible with
-any chat model it supports. More information [here](https://mini007.com)
+any chat model it supports. 
+
+The documentation is available [here](https://mini007.com/).
+
+## Code of Conduct
+
+Please note that the mini007 project is released with a [Contributor
+Code of
+Conduct](https://contributor-covenant.org/version/2/1/CODE_OF_CONDUCT.html).
+By contributing to this project, you agree to abide by its terms.
