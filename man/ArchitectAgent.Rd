@@ -155,6 +155,7 @@ pairs, each with `question`, `options` and `answer`.}
 <details><summary>Inherited methods</summary>
 <ul>
 <li><span class="pkg-link" data-pkg="mini007" data-topic="Agent" data-id="add_message"><a href='../../mini007/html/Agent.html#method-Agent-add_message'><code>mini007::Agent$add_message()</code></a></span></li>
+<li><span class="pkg-link" data-pkg="mini007" data-topic="Agent" data-id="as_tool"><a href='../../mini007/html/Agent.html#method-Agent-as_tool'><code>mini007::Agent$as_tool()</code></a></span></li>
 <li><span class="pkg-link" data-pkg="mini007" data-topic="Agent" data-id="clear_and_summarise_messages"><a href='../../mini007/html/Agent.html#method-Agent-clear_and_summarise_messages'><code>mini007::Agent$clear_and_summarise_messages()</code></a></span></li>
 <li><span class="pkg-link" data-pkg="mini007" data-topic="Agent" data-id="clear_tools"><a href='../../mini007/html/Agent.html#method-Agent-clear_tools'><code>mini007::Agent$clear_tools()</code></a></span></li>
 <li><span class="pkg-link" data-pkg="mini007" data-topic="Agent" data-id="clone_agent"><a href='../../mini007/html/Agent.html#method-Agent-clone_agent'><code>mini007::Agent$clone_agent()</code></a></span></li>

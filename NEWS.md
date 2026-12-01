@@ -1,5 +1,16 @@
 # mini007 (development version)
 
+#### Agents as tools
+
+- `$as_tool()` wraps an agent in an ellmer tool, so that a `ReActAgent`
+  (or any agent with tools) can call it in its tool loop and decide on its
+  own which agent to ask, how often and in what order. It works for
+  `Agent`, `ReActAgent`, `LeadAgent`, `RouterAgent` and `WorkflowAgent` (so
+  a whole `Workflow` can be a tool). Each agent keeps its own history, cost
+  and budget; `fresh = TRUE` clears its history before each call.
+- In parallel runs, agents called as tools also get their conversation and
+  cost back from the daemons.
+
 #### Structured output
 
 - `Agent$invoke()` takes a `type`, built with ellmer's `type_*()`

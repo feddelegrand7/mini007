@@ -391,6 +391,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </ul></li>
   <li><a href="#following-the-reasoning" id="toc-following-the-reasoning" class="nav-link" data-scroll-target="#following-the-reasoning">Following the reasoning</a></li>
   <li><a href="#limiting-the-number-of-steps" id="toc-limiting-the-number-of-steps" class="nav-link" data-scroll-target="#limiting-the-number-of-steps">Limiting the number of steps</a></li>
+  <li><a href="#agents-as-tools" id="toc-agents-as-tools" class="nav-link" data-scroll-target="#agents-as-tools">Agents as tools</a></li>
   <li><a href="#using-it-with-other-mini007-classes" id="toc-using-it-with-other-mini007-classes" class="nav-link" data-scroll-target="#using-it-with-other-mini007-classes">Using it with other mini007 classes</a></li>
   </ul>
 </nav>
@@ -676,6 +677,105 @@ Answer: Careers matching your interests include UX Designer, Teacher, and Art Th
 </div>
 </div>
 <p>If the LLM still keeps calling tools after that, the run stops with an error of class <code>mini007_react_step_limit</code>.</p>
+</section>
+<section id="agents-as-tools" class="level2">
+<h2 class="anchored" data-anchor-id="agents-as-tools">Agents as tools</h2>
+<p><code>$as_tool()</code> wraps any agent in a tool, so that a <code>ReActAgent</code> can call it like any other tool. The <code>ReActAgent</code> then decides as it goes which agent to ask, how often and in what order, where a <a href="./leadagent.html">LeadAgent</a> makes its plan up front.</p>
+<p>Here a trip planner can ask two experts on Constantine, each with its own notes: a historian and a food expert.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbat1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbat1-1"><a href="#cbat1-1" aria-hidden="true" tabindex="-1"></a>chat_mini <span class="ot">&lt;-</span> <span class="cf">function</span>() {</span>
+<span id="cbat1-2"><a href="#cbat1-2" aria-hidden="true" tabindex="-1"></a>  ellmer<span class="sc">::</span><span class="fu">chat</span>(</span>
+<span id="cbat1-3"><a href="#cbat1-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">name =</span> <span class="st">"openai/gpt-4.1-mini"</span>,</span>
+<span id="cbat1-4"><a href="#cbat1-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">credentials =</span> retrieve_open_ai_credential,</span>
+<span id="cbat1-5"><a href="#cbat1-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">echo =</span> <span class="st">"none"</span></span>
+<span id="cbat1-6"><a href="#cbat1-6" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cbat1-7"><a href="#cbat1-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cbat1-8"><a href="#cbat1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cbat1-9"><a href="#cbat1-9" aria-hidden="true" tabindex="-1"></a>historian <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cbat1-10"><a href="#cbat1-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">name =</span> <span class="st">"historian"</span>,</span>
+<span id="cbat1-11"><a href="#cbat1-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="fu">paste</span>(</span>
+<span id="cbat1-12"><a href="#cbat1-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"You are a historian of Constantine. Answer in at most three sentences,"</span>,</span>
+<span id="cbat1-13"><a href="#cbat1-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"only from these notes:"</span>,</span>
+<span id="cbat1-14"><a href="#cbat1-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"- The Palace of Ahmed Bey, built 1826-1835, residence of the last bey."</span>,</span>
+<span id="cbat1-15"><a href="#cbat1-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"- The Cirta Museum, with Numidian and Roman finds from ancient Cirta."</span>,</span>
+<span id="cbat1-16"><a href="#cbat1-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">"- The El Kantara bridge, of Roman origin, rebuilt in 1863."</span>,</span>
+<span id="cbat1-17"><a href="#cbat1-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">"- The Sidi M'Cid suspension bridge, opened in 1912, above the gorges."</span>,</span>
+<span id="cbat1-18"><a href="#cbat1-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">"- Tiddis, a Roman and Berber hillside town 30 km northwest of the city."</span></span>
+<span id="cbat1-19"><a href="#cbat1-19" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cbat1-20"><a href="#cbat1-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object =</span> <span class="fu">chat_mini</span>()</span>
+<span id="cbat1-21"><a href="#cbat1-21" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cbat1-22"><a href="#cbat1-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cbat1-23"><a href="#cbat1-23" aria-hidden="true" tabindex="-1"></a>food_expert <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cbat1-24"><a href="#cbat1-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">name =</span> <span class="st">"food_expert"</span>,</span>
+<span id="cbat1-25"><a href="#cbat1-25" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="fu">paste</span>(</span>
+<span id="cbat1-26"><a href="#cbat1-26" aria-hidden="true" tabindex="-1"></a>    <span class="st">"You are an expert on the food of Constantine. Answer in at most three"</span>,</span>
+<span id="cbat1-27"><a href="#cbat1-27" aria-hidden="true" tabindex="-1"></a>    <span class="st">"sentences, only from these notes:"</span>,</span>
+<span id="cbat1-28"><a href="#cbat1-28" aria-hidden="true" tabindex="-1"></a>    <span class="st">"- Chakhchoukha: torn pieces of flatbread in a meat and vegetable sauce."</span>,</span>
+<span id="cbat1-29"><a href="#cbat1-29" aria-hidden="true" tabindex="-1"></a>    <span class="st">"- Jari frik: a soup of green wheat, often eaten in the evening."</span>,</span>
+<span id="cbat1-30"><a href="#cbat1-30" aria-hidden="true" tabindex="-1"></a>    <span class="st">"- Djouzia: Constantine's nougat of walnuts and honey."</span></span>
+<span id="cbat1-31"><a href="#cbat1-31" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cbat1-32"><a href="#cbat1-32" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object =</span> <span class="fu">chat_mini</span>()</span>
+<span id="cbat1-33"><a href="#cbat1-33" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cbat1-34"><a href="#cbat1-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cbat1-35"><a href="#cbat1-35" aria-hidden="true" tabindex="-1"></a>planner <span class="ot">&lt;-</span> ReActAgent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cbat1-36"><a href="#cbat1-36" aria-hidden="true" tabindex="-1"></a>  <span class="at">name =</span> <span class="st">"planner"</span>,</span>
+<span id="cbat1-37"><a href="#cbat1-37" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="fu">paste</span>(</span>
+<span id="cbat1-38"><a href="#cbat1-38" aria-hidden="true" tabindex="-1"></a>    <span class="st">"You plan short trips in Algeria. Ask the experts for facts rather than"</span>,</span>
+<span id="cbat1-39"><a href="#cbat1-39" aria-hidden="true" tabindex="-1"></a>    <span class="st">"relying on your own knowledge. Keep the plan under 150 words."</span></span>
+<span id="cbat1-40"><a href="#cbat1-40" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cbat1-41"><a href="#cbat1-41" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object =</span> <span class="fu">chat_mini</span>(),</span>
+<span id="cbat1-42"><a href="#cbat1-42" aria-hidden="true" tabindex="-1"></a>  <span class="at">tools =</span> <span class="fu">list</span>(</span>
+<span id="cbat1-43"><a href="#cbat1-43" aria-hidden="true" tabindex="-1"></a>    historian<span class="sc">$</span><span class="fu">as_tool</span>(<span class="st">"Answers questions about the history and monuments of Constantine."</span>),</span>
+<span id="cbat1-44"><a href="#cbat1-44" aria-hidden="true" tabindex="-1"></a>    food_expert<span class="sc">$</span><span class="fu">as_tool</span>(<span class="st">"Answers questions about the dishes of Constantine."</span>)</span>
+<span id="cbat1-45"><a href="#cbat1-45" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cbat1-46"><a href="#cbat1-46" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cbat1-47"><a href="#cbat1-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cbat1-48"><a href="#cbat1-48" aria-hidden="true" tabindex="-1"></a>plan <span class="ot">&lt;-</span> planner<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Plan one day in Constantine for a history lover who likes to eat well."</span>)</span>
+<span id="cbat1-49"><a href="#cbat1-49" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(plan)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>For a history lover visiting Constantine interested in good food, a perfect one-day itinerary could be: 
+
+Start at the Palace of Ahmed Bey to see 19th-century architecture, then visit the Cirta Museum for ancient artifacts. Next, walk the El Kantara bridge and the Sidi M'Cid suspension bridge for historical views and impressive engineering. If time allows, a short trip to nearby Tiddis offers ancient Roman and Berber ruins. 
+
+For meals, try Chakhchoukha, a flavorful bread and meat dish, for lunch. In the evening, enjoy Jari frik, a traditional green wheat soup, and finish with Djouzia nougat for dessert to experience local culinary delights. 
+
+This plan combines rich historical exploration with traditional Constantine cuisine.</code></pre>
+</div>
+</div>
+<p>The trace shows what the planner asked each expert:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbat3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbat3-1"><a href="#cbat3-1" aria-hidden="true" tabindex="-1"></a>planner<span class="sc">$</span><span class="fu">print_trace</span>(<span class="at">max_chars =</span> <span class="dv">200</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>── Step 1 ──────────────────────────────────────────────────────────────────────
+Think: I know the user wants a one-day plan in Constantine for a history lover who also enjoys good food. To create a comprehensive plan, I need to find key historical sites to visit and must also discover t...
+Act: historian({"request":"What are the top historical sites or monuments to visit in Constantine for a history lover?"})
+Act: food_expert({"request":"What are the best traditional dishes or places to eat in Constantine for someone who wants to experience the local cuisine well?"})
+Observe historian: A history lover visiting Constantine should explore the Palace of Ahmed Bey, the 19th-century residence of the last bey, and the Cirta Museum, which houses Numidian and Roman artifacts from ancient Ci...
+Observe food_expert: To experience Constantine's local cuisine, try Chakhchoukha, which features torn pieces of flatbread in a flavorful meat and vegetable sauce, or enjoy Jari frik, a comforting green wheat soup often ea...
+── Step 2 ──────────────────────────────────────────────────────────────────────
+Answer: For a history lover visiting Constantine interested in good food, a perfect one-day itinerary could be: Start at the Palace of Ahmed Bey to see 19th-century architecture, then visit the Cirta Museum f...</code></pre>
+</div>
+</div>
+<p>Each expert is a full agent: it keeps its own conversation, cost and budget, so the planner’s cost covers its own calls only:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbat5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbat5-1"><a href="#cbat5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(</span>
+<span id="cbat5-2"><a href="#cbat5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">planner =</span> planner<span class="sc">$</span>cost,</span>
+<span id="cbat5-3"><a href="#cbat5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">historian =</span> historian<span class="sc">$</span>cost,</span>
+<span id="cbat5-4"><a href="#cbat5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">food_expert =</span> food_expert<span class="sc">$</span>cost</span>
+<span id="cbat5-5"><a href="#cbat5-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    planner   historian food_expert 
+   0.000917    0.000230    0.000171 </code></pre>
+</div>
+</div>
+<p>A few things to know:</p>
+<ul>
+<li>The tool takes one argument, <code>request</code>, which is sent to the agent’s <code>$invoke()</code>. The agent does not see the caller’s conversation, so the caller is told to put all the context in the request.</li>
+<li><code>description</code> tells the caller when to use the agent. Without it, the description is made from the agent’s name and instruction.</li>
+<li>An agent remembers the earlier requests, so the caller can ask follow-up questions. With <code>fresh = TRUE</code>, its history is cleared before each call.</li>
+<li>When the agent fails, for example because it is over its budget, the caller is told of the error and carries on without it.</li>
+<li>A <code>LeadAgent</code>, a <code>RouterAgent</code> or a whole <a href="./workflow.html">Workflow</a>, through <code>$as_agent()</code>, can be used as a tool too: <code>wf$as_agent("guide_writer", "Writes visitor guides.")$as_tool()</code>.</li>
+</ul>
 </section>
 <section id="using-it-with-other-mini007-classes" class="level2">
 <h2 class="anchored" data-anchor-id="using-it-with-other-mini007-classes">Using it with other mini007 classes</h2>

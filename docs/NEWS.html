@@ -371,6 +371,13 @@ ul.task-list li input[type="checkbox"] {
 
 <section id="mini007-development-version" class="level1">
 <h1>mini007 (development version)</h1>
+<section id="agents-as-tools" class="level4">
+<h4 class="anchored" data-anchor-id="agents-as-tools">Agents as tools</h4>
+<ul>
+<li><code>$as_tool()</code> wraps an agent in an ellmer tool, so that a <code>ReActAgent</code> (or any agent with tools) can call it in its tool loop and decide on its own which agent to ask, how often and in what order. It works for <code>Agent</code>, <code>ReActAgent</code>, <code>LeadAgent</code>, <code>RouterAgent</code> and <code>WorkflowAgent</code> (so a whole <code>Workflow</code> can be a tool). Each agent keeps its own history, cost and budget; <code>fresh = TRUE</code> clears its history before each call.</li>
+<li>In parallel runs, agents called as tools also get their conversation and cost back from the daemons.</li>
+</ul>
+</section>
 <section id="structured-output" class="level4">
 <h4 class="anchored" data-anchor-id="structured-output">Structured output</h4>
 <ul>

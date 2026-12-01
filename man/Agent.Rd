@@ -465,6 +465,23 @@ agent$memory$lessons
 }
 
 ## ------------------------------------------------
+## Method `Agent$as_tool`
+## ------------------------------------------------
+
+\dontrun{
+chat <- function() ellmer::chat("openai/gpt-4.1-mini", echo = "none")
+historian <- Agent$new("historian", "You are an expert on Algerian history.", chat())
+
+guide <- ReActAgent$new(
+  name = "guide",
+  instruction = "You plan trips in Algeria. Ask the historian for historical facts.",
+  llm_object = chat(),
+  tools = list(historian$as_tool("Answers questions about Algerian history."))
+)
+guide$invoke("Plan a day in Constantine for a history lover.")
+}
+
+## ------------------------------------------------
 ## Method `Agent$clone_agent`
 ## ------------------------------------------------
 
@@ -560,6 +577,7 @@ Assignment is validated automatically.}
 \item \href{#method-Agent-generate_and_register_tool}{\code{Agent$generate_and_register_tool()}}
 \item \href{#method-Agent-set_memory}{\code{Agent$set_memory()}}
 \item \href{#method-Agent-learn}{\code{Agent$learn()}}
+\item \href{#method-Agent-as_tool}{\code{Agent$as_tool()}}
 \item \href{#method-Agent-clone_agent}{\code{Agent$clone_agent()}}
 \item \href{#method-Agent-clone}{\code{Agent$clone()}}
 }
@@ -1573,6 +1591,66 @@ validation <- agent$validate_response(
 )
 agent$learn(validation)
 agent$memory$lessons
+}
+}
+\if{html}{\out{</div>}}
+
+}
+
+}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Agent-as_tool"></a>}}
+\if{latex}{\out{\hypertarget{method-Agent-as_tool}{}}}
+\subsection{Method \code{as_tool()}}{
+Wraps the agent in an ellmer tool, so that another agent can call it.
+
+Register the tool with an agent that has tools, usually a
+[ReActAgent]: it then decides on its own when to ask this agent, how
+often and in what order, unlike a [LeadAgent], which plans up front.
+The tool takes one argument, `request`, which is sent to
+\code{$invoke()}, and returns the agent's answer. If the call fails
+(eg. the agent is over its budget), the calling agent is told of the
+error and can carry on without it.
+
+The agent keeps its own conversation history, cost and budget: what
+it spends is not added to the caller's cost.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Agent$as_tool(description = NULL, name = NULL, fresh = FALSE)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{description}}{`[character(1) | NULL]` What the agent can do,
+which the calling agent reads to decide when to use it. Defaults to
+a description made from the agent's name and instruction.}
+
+\item{\code{name}}{`[character(1) | NULL]` The tool name. Defaults to the
+agent's name. Characters other than letters, digits, `_` and `-` are
+replaced by `_`.}
+
+\item{\code{fresh}}{`[logical(1)]` If `TRUE`, the agent's history is cleared
+before each call, so that each request is answered on its own.
+Defaults to `FALSE`: the agent remembers the earlier requests.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+An ellmer tool.
+}
+\subsection{Examples}{
+\if{html}{\out{<div class="r example copy">}}
+\preformatted{\dontrun{
+chat <- function() ellmer::chat("openai/gpt-4.1-mini", echo = "none")
+historian <- Agent$new("historian", "You are an expert on Algerian history.", chat())
+
+guide <- ReActAgent$new(
+  name = "guide",
+  instruction = "You plan trips in Algeria. Ask the historian for historical facts.",
+  llm_object = chat(),
+  tools = list(historian$as_tool("Answers questions about Algerian history."))
+)
+guide$invoke("Plan a day in Constantine for a history lover.")
 }
 }
 \if{html}{\out{</div>}}

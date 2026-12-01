@@ -194,6 +194,100 @@ quick_advisor$print_trace()
 If the LLM still keeps calling tools after that, the run stops with an error
 of class `mini007_react_step_limit`.
 
+## Agents as tools
+
+`$as_tool()` wraps any agent in a tool, so that a `ReActAgent` can call it
+like any other tool. The `ReActAgent` then decides as it goes which agent to
+ask, how often and in what order, where a [LeadAgent](leadagent.qmd) makes
+its plan up front.
+
+Here a trip planner can ask two experts on Constantine, each with its own
+notes: a historian and a food expert.
+
+```{r}
+chat_mini <- function() {
+  ellmer::chat(
+    name = "openai/gpt-4.1-mini",
+    credentials = retrieve_open_ai_credential,
+    echo = "none"
+  )
+}
+
+historian <- Agent$new(
+  name = "historian",
+  instruction = paste(
+    "You are a historian of Constantine. Answer in at most three sentences,",
+    "only from these notes:",
+    "- The Palace of Ahmed Bey, built 1826-1835, residence of the last bey.",
+    "- The Cirta Museum, with Numidian and Roman finds from ancient Cirta.",
+    "- The El Kantara bridge, of Roman origin, rebuilt in 1863.",
+    "- The Sidi M'Cid suspension bridge, opened in 1912, above the gorges.",
+    "- Tiddis, a Roman and Berber hillside town 30 km northwest of the city."
+  ),
+  llm_object = chat_mini()
+)
+
+food_expert <- Agent$new(
+  name = "food_expert",
+  instruction = paste(
+    "You are an expert on the food of Constantine. Answer in at most three",
+    "sentences, only from these notes:",
+    "- Chakhchoukha: torn pieces of flatbread in a meat and vegetable sauce.",
+    "- Jari frik: a soup of green wheat, often eaten in the evening.",
+    "- Djouzia: Constantine's nougat of walnuts and honey."
+  ),
+  llm_object = chat_mini()
+)
+
+planner <- ReActAgent$new(
+  name = "planner",
+  instruction = paste(
+    "You plan short trips in Algeria. Ask the experts for facts rather than",
+    "relying on your own knowledge. Keep the plan under 150 words."
+  ),
+  llm_object = chat_mini(),
+  tools = list(
+    historian$as_tool("Answers questions about the history and monuments of Constantine."),
+    food_expert$as_tool("Answers questions about the dishes of Constantine.")
+  )
+)
+
+plan <- planner$invoke("Plan one day in Constantine for a history lover who likes to eat well.")
+cat(plan)
+```
+
+The trace shows what the planner asked each expert:
+
+```{r}
+planner$print_trace(max_chars = 200)
+```
+
+Each expert is a full agent: it keeps its own conversation, cost and
+budget, so the planner's cost covers its own calls only:
+
+```{r}
+c(
+  planner = planner$cost,
+  historian = historian$cost,
+  food_expert = food_expert$cost
+)
+```
+
+A few things to know:
+
+- The tool takes one argument, `request`, which is sent to the agent's
+  `$invoke()`. The agent does not see the caller's conversation, so the
+  caller is told to put all the context in the request.
+- `description` tells the caller when to use the agent. Without it, the
+  description is made from the agent's name and instruction.
+- An agent remembers the earlier requests, so the caller can ask follow-up
+  questions. With `fresh = TRUE`, its history is cleared before each call.
+- When the agent fails, for example because it is over its budget, the
+  caller is told of the error and carries on without it.
+- A `LeadAgent`, a `RouterAgent` or a whole [Workflow](workflow.qmd), through
+  `$as_agent()`, can be used as a tool too:
+  `wf$as_agent("guide_writer", "Writes visitor guides.")$as_tool()`.
+
 ## Using it with other mini007 classes
 
 A `ReActAgent` is an `Agent`, so everything on the [Agents](agents.qmd) page

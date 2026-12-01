@@ -1205,6 +1205,17 @@ LeadAgent <- R6::R6Class(
 
   private = list(
 
+    # Default description when the lead is used as a tool: its instruction
+    # is the planning prompt, so its team is described instead.
+    .tool_description = function() {
+      team <- vapply(self$agents, function(agent) agent$name, character(1))
+      paste0(
+        "Ask '", self$name, "', who splits a task into steps and hands them to a team of agents",
+        if (length(team)) paste0(" (", paste(team, collapse = ", "), ")") else "",
+        "."
+      )
+    },
+
     .pending = list(),
 
     # Execute agent-delegation steps from `start_index` through the end of

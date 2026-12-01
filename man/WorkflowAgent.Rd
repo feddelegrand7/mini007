@@ -38,6 +38,7 @@ Do not instantiate `WorkflowAgent` directly - use \code{Workflow$as_agent()}.
 \itemize{
 \item \href{#method-WorkflowAgent-new}{\code{WorkflowAgent$new()}}
 \item \href{#method-WorkflowAgent-invoke}{\code{WorkflowAgent$invoke()}}
+\item \href{#method-WorkflowAgent-as_tool}{\code{WorkflowAgent$as_tool()}}
 \item \href{#method-WorkflowAgent-reset_conversation_history}{\code{WorkflowAgent$reset_conversation_history()}}
 }
 }
@@ -95,6 +96,35 @@ Supplying it implies \code{stream = TRUE}.}
 }
 \subsection{Returns}{
 `[character(1)]` The final output of the workflow.
+}
+}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-WorkflowAgent-as_tool"></a>}}
+\if{latex}{\out{\hypertarget{method-WorkflowAgent-as_tool}{}}}
+\subsection{Method \code{as_tool()}}{
+Wraps the workflow in an ellmer tool, so that an agent can run it.
+See \code{Agent$as_tool()}: the tool's `request` is the workflow's
+input, and it returns the workflow's output.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{WorkflowAgent$as_tool(description = NULL, name = NULL, fresh = FALSE)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{description}}{`[character(1) | NULL]` What the workflow does.
+Defaults to a description made from the name and instruction.}
+
+\item{\code{name}}{`[character(1) | NULL]` The tool name. Defaults to the
+agent's name.}
+
+\item{\code{fresh}}{`[logical(1)]` If `TRUE`, \code{$messages} is cleared
+before each run.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+An ellmer tool.
 }
 }
 \if{html}{\out{<hr>}}

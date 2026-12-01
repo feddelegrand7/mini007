@@ -287,6 +287,16 @@ RouterAgent <- R6::R6Class(
   ),
 
   private = list(
+
+    # Default description when the router is used as a tool.
+    .tool_description = function() {
+      routes <- self$route_names()
+      paste0(
+        "Ask '", self$name, "', who sends each request to the right agent",
+        if (length(routes)) paste0(" among: ", paste(routes, collapse = ", ")) else "",
+        "."
+      )
+    },
     .descriptions = list(),
 
     # One structured call: the LLM gives a short reason, then a route label

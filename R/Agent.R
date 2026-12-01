@@ -1316,6 +1316,49 @@ Agent <- R6::R6Class(
     },
 
     #' @description
+    #' Wraps the agent in an ellmer tool, so that another agent can call it.
+    #'
+    #' Register the tool with an agent that has tools, usually a
+    #' [ReActAgent]: it then decides on its own when to ask this agent, how
+    #' often and in what order, unlike a [LeadAgent], which plans up front.
+    #' The tool takes one argument, `request`, which is sent to
+    #' \code{$invoke()}, and returns the agent's answer. If the call fails
+    #' (eg. the agent is over its budget), the calling agent is told of the
+    #' error and can carry on without it.
+    #'
+    #' The agent keeps its own conversation history, cost and budget: what
+    #' it spends is not added to the caller's cost.
+    #'
+    #' @param description `[character(1) | NULL]` What the agent can do,
+    #'   which the calling agent reads to decide when to use it. Defaults to
+    #'   a description made from the agent's name and instruction.
+    #' @param name `[character(1) | NULL]` The tool name. Defaults to the
+    #'   agent's name. Characters other than letters, digits, `_` and `-` are
+    #'   replaced by `_`.
+    #' @param fresh `[logical(1)]` If `TRUE`, the agent's history is cleared
+    #'   before each call, so that each request is answered on its own.
+    #'   Defaults to `FALSE`: the agent remembers the earlier requests.
+    #' @return An ellmer tool.
+    #' @examples
+    #' \dontrun{
+    #' chat <- function() ellmer::chat("openai/gpt-4.1-mini", echo = "none")
+    #' historian <- Agent$new("historian", "You are an expert on Algerian history.", chat())
+    #'
+    #' guide <- ReActAgent$new(
+    #'   name = "guide",
+    #'   instruction = "You plan trips in Algeria. Ask the historian for historical facts.",
+    #'   llm_object = chat(),
+    #'   tools = list(historian$as_tool("Answers questions about Algerian history."))
+    #' )
+    #' guide$invoke("Plan a day in Constantine for a history lover.")
+    #' }
+    as_tool = function(description = NULL, name = NULL, fresh = FALSE) {
+      if (is.null(name)) name <- self$name
+      if (is.null(description)) description <- private$.tool_description()
+      agent_as_tool(self, name, description, fresh)
+    },
+
+    #' @description
     #' Create a copy of the agent with the same instruction and configuration but a new unique ID.
     #' Useful for creating multiple instances of the same agent type.
     #'
@@ -1425,6 +1468,13 @@ Agent <- R6::R6Class(
   ),
 
   private = list(
+
+    # Default description when the agent is used as a tool. A ReActAgent's
+    # instruction holds the ReAct guidance, so its role is used instead.
+    .tool_description = function() {
+      role <- if (is.character(self$role)) self$role else self$instruction
+      default_tool_description(self$name, role)
+    },
     ._messages = NULL,
     # Synchronization control flag to prevent infinite recursion between
     # messages and turns. When TRUE, allows normal sync operations.

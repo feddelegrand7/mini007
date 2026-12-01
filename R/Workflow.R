@@ -1151,6 +1151,26 @@ WorkflowAgent <- R6::R6Class(
       result
     },
 
+    #' @description
+    #' Wraps the workflow in an ellmer tool, so that an agent can run it.
+    #' See \code{Agent$as_tool()}: the tool's `request` is the workflow's
+    #' input, and it returns the workflow's output.
+    #'
+    #' @param description `[character(1) | NULL]` What the workflow does.
+    #'   Defaults to a description made from the name and instruction.
+    #' @param name `[character(1) | NULL]` The tool name. Defaults to the
+    #'   agent's name.
+    #' @param fresh `[logical(1)]` If `TRUE`, \code{$messages} is cleared
+    #'   before each run.
+    #' @return An ellmer tool.
+    as_tool = function(description = NULL, name = NULL, fresh = FALSE) {
+      if (is.null(name)) name <- self$name
+      if (is.null(description)) {
+        description <- default_tool_description(self$name, self$instruction)
+      }
+      agent_as_tool(self, name, description, fresh)
+    },
+
     #' @description Clear the conversation history stored in \code{$messages}.
     #'
     #' @return Invisibly returns `self`.

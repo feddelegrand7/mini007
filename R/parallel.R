@@ -26,8 +26,9 @@ configure_daemons <- function(n) {
 }
 
 # The agents a station handler runs: the handler itself when it is an agent,
-# the agents a LeadAgent or RouterAgent delegates to, the stations of a
-# wrapped Workflow, and the agents a closure handler refers to (eg.
+# the agents a LeadAgent or RouterAgent delegates to, the agents it calls as
+# tools, the stations of a wrapped Workflow, and the agents a closure
+# handler or tool refers to (eg.
 # `function(x) writer$invoke(x)` defined inside a function). Returns a list
 # keyed by agent_id.
 #
@@ -42,6 +43,9 @@ find_agents <- function(handler) {
       found[[id]] <<- x
       children <- tryCatch(x$agents, error = function(e) NULL)
       if (is.list(children)) for (child in children) visit(child, depth + 1L)
+      # Agents it calls as tools (see $as_tool()).
+      tools <- tryCatch(x$tools, error = function(e) NULL)
+      if (is.list(tools)) for (tool in tools) visit(tool, depth + 1L)
     } else if (inherits(x, "WorkflowAgent")) {
       stations <- tryCatch(x$workflow$.__enclos_env__$private$.stations, error = function(e) NULL)
       for (station in stations) visit(station$handler, depth + 1L)
