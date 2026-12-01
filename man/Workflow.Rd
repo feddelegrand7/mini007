@@ -19,6 +19,20 @@ A finished `Workflow` can be wrapped as a `WorkflowAgent` via
 \code{$as_agent()}, making it composable with `LeadAgent` or embeddable as
 a Station inside another `Workflow`.
 }
+\examples{
+
+## ------------------------------------------------
+## Method `Workflow$validate`
+## ------------------------------------------------
+
+wf <- Workflow$new("guide")
+wf$add_station("draft", function(x) paste("Draft about", x))
+wf$add_station("review", function(x) paste("Reviewed:", x))
+wf$add_station("translate", function(x) x)
+wf$add_route("draft", "review")
+wf$add_route("review", "draft")
+wf$validate()
+}
 \section{Public fields}{
 \if{html}{\out{<div class="r6-fields">}}
 \describe{
@@ -51,6 +65,7 @@ the default) or `"pause"` (non-blocking: \code{$run()} returns a
 \item \href{#method-Workflow-add_station}{\code{Workflow$add_station()}}
 \item \href{#method-Workflow-add_route}{\code{Workflow$add_route()}}
 \item \href{#method-Workflow-set_entry}{\code{Workflow$set_entry()}}
+\item \href{#method-Workflow-validate}{\code{Workflow$validate()}}
 \item \href{#method-Workflow-run}{\code{Workflow$run()}}
 \item \href{#method-Workflow-resume}{\code{Workflow$resume()}}
 \item \href{#method-Workflow-set_daemons}{\code{Workflow$set_daemons()}}
@@ -185,6 +200,59 @@ If not called, \code{$run()} defaults to the first Station added.
 \subsection{Returns}{
 Invisibly returns `self` for method chaining.
 }
+}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Workflow-validate"></a>}}
+\if{latex}{\out{\hypertarget{method-Workflow-validate}{}}}
+\subsection{Method \code{validate()}}{
+Check the workflow before running it.
+
+Looks at the Stations, Routes and parallel groups, without running
+anything or calling an LLM, and reports:
+
+- **errors**: loops the run can never leave, where every Route leads
+  back into the loop (the run would go on until the 500-step limit,
+  calling its agents each time), and a workflow without Stations.
+  \code{$run()} refuses to start when there is one.
+- **warnings**: Stations that never run because nothing leads to
+  them; Routes that are never followed (a second unconditional Route
+  from the same Station, the Routes of a Station that starts a
+  parallel group or only runs inside one); and a Station that
+  starts several parallel groups.
+
+Workflows wrapped with \code{$as_agent()} and used as Stations are
+checked too. Conditions on Routes are not run: a conditional Route
+counts as one the run may follow.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Workflow$validate(quiet = FALSE)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{quiet}}{`[logical(1)]` If `TRUE`, nothing is printed.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+Invisibly, a data frame with one row per issue and the
+  columns `level` (`"error"` or `"warning"`), `check`, `stations`
+  and `message`. It has no rows when nothing was found.
+}
+\subsection{Examples}{
+\if{html}{\out{<div class="r example copy">}}
+\preformatted{wf <- Workflow$new("guide")
+wf$add_station("draft", function(x) paste("Draft about", x))
+wf$add_station("review", function(x) paste("Reviewed:", x))
+wf$add_station("translate", function(x) x)
+wf$add_route("draft", "review")
+wf$add_route("review", "draft")
+wf$validate()
+}
+\if{html}{\out{</div>}}
+
+}
+
 }
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Workflow-run"></a>}}
@@ -328,7 +396,10 @@ Requires `$set_daemons(n > 0)` to be called first.
 \if{html}{\out{<div class="arguments">}}
 \describe{
 \item{\code{from}}{`[character(1)]` Name of the predecessor Station whose
-output feeds into the parallel group.}
+output feeds into the parallel group. It runs first, in the same
+step as the group (so a HITL pause at that step reviews the group's
+merged result), and its own Routes are not followed: the run goes on
+to `to`.}
 
 \item{\code{stations}}{`[character]` Names of Stations to run in parallel.
 All must exist and not be the `from` Station.}

@@ -555,6 +555,75 @@ synchronously from inside a `Workflow` Station or a `LeadAgent` step, and
 neither knows how to hand a paused run back to you — `$invoke()` raises an
 error if the wrapped workflow pauses.
 
+## Checking a workflow
+
+`$validate()` checks a workflow before you run it. It looks at the
+Stations, Routes and parallel groups, without running anything or calling an
+LLM, so it costs nothing.
+
+Here a guide to the Casbah of Algiers is drafted, reviewed and translated,
+but two mistakes slipped in: the review always sends the draft back, and
+nothing leads to the translation:
+
+```{r}
+guide <- Workflow$new("casbah_guide")
+guide$add_station("draft", function(x) paste("A guide to", x))
+guide$add_station("review", function(x) paste(x, "(reviewed)"))
+guide$add_station("translate", function(x) paste(x, "(in French)"))
+guide$add_route("draft", "review")
+guide$add_route("review", "draft")
+
+guide$validate()
+```
+
+A loop with no way out is an error: the run would go on until the 500-step
+limit, calling its agents at every step. `$run()` checks for it and refuses to
+start:
+
+```{r}
+#| error: true
+guide$run("the Casbah of Algiers")
+```
+
+Once the review sends the draft back only when it needs more work, and the
+translation follows, the workflow has no issues:
+
+```{r}
+guide <- Workflow$new("casbah_guide")
+guide$add_station("draft", function(x) paste("A guide to", x))
+guide$add_station("review", function(x) paste(x, "(reviewed)"))
+guide$add_station("translate", function(x) paste(x, "(in French)"))
+guide$add_route("draft", "review")
+guide$add_route("review", "draft", condition = function(x) grepl("TODO", x))
+guide$add_route("review", "translate")
+
+guide$validate()
+guide$run("the Casbah of Algiers")
+```
+
+`$validate()` reports:
+
+| Level | Issue |
+|---|---|
+| error | A loop the run can never leave, because every Route leads back into it |
+| error | A workflow without Stations |
+| warning | Stations that never run, because no Route or parallel group leads to them from the entry Station |
+| warning | Routes that are never followed: a second unconditional Route from the same Station, or the Routes of a Station that starts a parallel group or only runs inside one |
+| warning | A Station that starts several parallel groups (only the first one runs) |
+
+Conditions on Routes are not run: a conditional Route counts as one the run
+may follow. Workflows wrapped with `$as_agent()` and used as Stations are
+checked too. `$validate()` also returns the issues as a data frame, with one
+row per issue, for use in code or tests:
+
+```{r}
+broken <- Workflow$new("broken")
+broken$add_station("a", identity)
+broken$add_station("b", identity)
+issues <- broken$validate(quiet = TRUE)
+issues[, c("level", "check", "stations")]
+```
+
 ## Visualising a workflow
 
 Call `$visualize()` on any `Workflow` to render an interactive directed graph. Stations appear as rounded blue boxes, conditional Routes as dashed arrows labelled "cond", and the entry Station is reached via a green **START** node.
@@ -892,7 +961,7 @@ result
 1. **`$set_daemons(n)`** Creates `n` parallel worker processes.
 
 2. **`$add_parallel_group(from, stations, to, merge_fn)`** Defines which stations run in parallel:
-   - `from`: predecessor station (all parallel stations receive its output)
+   - `from`: predecessor station. It runs first, in the same step as the group, and all parallel stations receive its output. Its own routes are not followed: the run goes on to `to`.
    - `stations`: vector of station names to run concurrently
    - `to`: successor station (receives merged results)
    - `merge_fn`: function to combine results from all parallel stations

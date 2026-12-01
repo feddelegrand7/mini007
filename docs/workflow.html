@@ -401,6 +401,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul class="collapse">
   <li><a href="#non-blocking-hitl-pause-and-resume" id="toc-non-blocking-hitl-pause-and-resume" class="nav-link" data-scroll-target="#non-blocking-hitl-pause-and-resume">Non-blocking HITL: pause and resume</a></li>
   </ul></li>
+  <li><a href="#checking-a-workflow" id="toc-checking-a-workflow" class="nav-link" data-scroll-target="#checking-a-workflow">Checking a workflow</a></li>
   <li><a href="#visualising-a-workflow" id="toc-visualising-a-workflow" class="nav-link" data-scroll-target="#visualising-a-workflow">Visualising a workflow</a></li>
   <li><a href="#per-station-retry" id="toc-per-station-retry" class="nav-link" data-scroll-target="#per-station-retry">Per-station retry</a>
   <ul class="collapse">
@@ -1147,6 +1148,105 @@ travellers never set foot on.
 <p>Note that a <code>Workflow</code> wrapped as a <code>WorkflowAgent</code> (via <code>$as_agent()</code>) must keep <code>mode = "console"</code> (the default): a <code>WorkflowAgent</code> is invoked synchronously from inside a <code>Workflow</code> Station or a <code>LeadAgent</code> step, and neither knows how to hand a paused run back to you — <code>$invoke()</code> raises an error if the wrapped workflow pauses.</p>
 </section>
 </section>
+<section id="checking-a-workflow" class="level2">
+<h2 class="anchored" data-anchor-id="checking-a-workflow">Checking a workflow</h2>
+<p><code>$validate()</code> checks a workflow before you run it. It looks at the Stations, Routes and parallel groups, without running anything or calling an LLM, so it costs nothing.</p>
+<p>Here a guide to the Casbah of Algiers is drafted, reviewed and translated, but two mistakes slipped in: the review always sends the draft back, and nothing leads to the translation:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbva1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbva1-1"><a href="#cbva1-1" aria-hidden="true" tabindex="-1"></a>guide <span class="ot">&lt;-</span> Workflow<span class="sc">$</span><span class="fu">new</span>(<span class="st">"casbah_guide"</span>)</span>
+<span id="cbva1-2"><a href="#cbva1-2" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"draft"</span>, <span class="cf">function</span>(x) <span class="fu">paste</span>(<span class="st">"A guide to"</span>, x))</span>
+<span id="cbva1-3"><a href="#cbva1-3" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"review"</span>, <span class="cf">function</span>(x) <span class="fu">paste</span>(x, <span class="st">"(reviewed)"</span>))</span>
+<span id="cbva1-4"><a href="#cbva1-4" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"translate"</span>, <span class="cf">function</span>(x) <span class="fu">paste</span>(x, <span class="st">"(in French)"</span>))</span>
+<span id="cbva1-5"><a href="#cbva1-5" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"draft"</span>, <span class="st">"review"</span>)</span>
+<span id="cbva1-6"><a href="#cbva1-6" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"review"</span>, <span class="st">"draft"</span>)</span>
+<span id="cbva1-7"><a href="#cbva1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cbva1-8"><a href="#cbva1-8" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">validate</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Workflow "casbah_guide": 1 error and 1 warning.
+✖ The run can never end once it reaches 'draft', 'review': every Route leads
+  back into the loop. Add a conditional Route out of it, or remove a Route.
+! 'translate' never runs: no Route or parallel group leads to it from the entry
+  Station 'draft'.</code></pre>
+</div>
+</div>
+<p>A loop with no way out is an error: the run would go on until the 500-step limit, calling its agents at every step. <code>$run()</code> checks for it and refuses to start:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbva3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbva3-1"><a href="#cbva3-1" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">run</span>(<span class="st">"the Casbah of Algiers"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-error">
+<pre><code>Error:
+! Workflow "casbah_guide" cannot run:
+✖ The run can never end once it reaches 'draft', 'review': every Route leads
+  back into the loop. Add a conditional Route out of it, or remove a Route.
+ℹ Call `$validate()` to see every issue.</code></pre>
+</div>
+</div>
+<p>Once the review sends the draft back only when it needs more work, and the translation follows, the workflow has no issues:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbva5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbva5-1"><a href="#cbva5-1" aria-hidden="true" tabindex="-1"></a>guide <span class="ot">&lt;-</span> Workflow<span class="sc">$</span><span class="fu">new</span>(<span class="st">"casbah_guide"</span>)</span>
+<span id="cbva5-2"><a href="#cbva5-2" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"draft"</span>, <span class="cf">function</span>(x) <span class="fu">paste</span>(<span class="st">"A guide to"</span>, x))</span>
+<span id="cbva5-3"><a href="#cbva5-3" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"review"</span>, <span class="cf">function</span>(x) <span class="fu">paste</span>(x, <span class="st">"(reviewed)"</span>))</span>
+<span id="cbva5-4"><a href="#cbva5-4" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"translate"</span>, <span class="cf">function</span>(x) <span class="fu">paste</span>(x, <span class="st">"(in French)"</span>))</span>
+<span id="cbva5-5"><a href="#cbva5-5" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"draft"</span>, <span class="st">"review"</span>)</span>
+<span id="cbva5-6"><a href="#cbva5-6" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"review"</span>, <span class="st">"draft"</span>, <span class="at">condition =</span> <span class="cf">function</span>(x) <span class="fu">grepl</span>(<span class="st">"TODO"</span>, x))</span>
+<span id="cbva5-7"><a href="#cbva5-7" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"review"</span>, <span class="st">"translate"</span>)</span>
+<span id="cbva5-8"><a href="#cbva5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cbva5-9"><a href="#cbva5-9" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">validate</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>✔ Workflow "casbah_guide": no issues found.</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbva7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbva7-1"><a href="#cbva7-1" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">run</span>(<span class="st">"the Casbah of Algiers"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "A guide to the Casbah of Algiers (reviewed) (in French)"</code></pre>
+</div>
+</div>
+<p><code>$validate()</code> reports:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Level</th>
+<th>Issue</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>error</td>
+<td>A loop the run can never leave, because every Route leads back into it</td>
+</tr>
+<tr class="even">
+<td>error</td>
+<td>A workflow without Stations</td>
+</tr>
+<tr class="odd">
+<td>warning</td>
+<td>Stations that never run, because no Route or parallel group leads to them from the entry Station</td>
+</tr>
+<tr class="even">
+<td>warning</td>
+<td>Routes that are never followed: a second unconditional Route from the same Station, or the Routes of a Station that starts a parallel group or only runs inside one</td>
+</tr>
+<tr class="odd">
+<td>warning</td>
+<td>A Station that starts several parallel groups (only the first one runs)</td>
+</tr>
+</tbody>
+</table>
+<p>Conditions on Routes are not run: a conditional Route counts as one the run may follow. Workflows wrapped with <code>$as_agent()</code> and used as Stations are checked too. <code>$validate()</code> also returns the issues as a data frame, with one row per issue, for use in code or tests:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbva9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbva9-1"><a href="#cbva9-1" aria-hidden="true" tabindex="-1"></a>broken <span class="ot">&lt;-</span> Workflow<span class="sc">$</span><span class="fu">new</span>(<span class="st">"broken"</span>)</span>
+<span id="cbva9-2"><a href="#cbva9-2" aria-hidden="true" tabindex="-1"></a>broken<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"a"</span>, identity)</span>
+<span id="cbva9-3"><a href="#cbva9-3" aria-hidden="true" tabindex="-1"></a>broken<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"b"</span>, identity)</span>
+<span id="cbva9-4"><a href="#cbva9-4" aria-hidden="true" tabindex="-1"></a>issues <span class="ot">&lt;-</span> broken<span class="sc">$</span><span class="fu">validate</span>(<span class="at">quiet =</span> <span class="cn">TRUE</span>)</span>
+<span id="cbva9-5"><a href="#cbva9-5" aria-hidden="true" tabindex="-1"></a>issues[, <span class="fu">c</span>(<span class="st">"level"</span>, <span class="st">"check"</span>, <span class="st">"stations"</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    level       check stations
+1 warning unreachable        b</code></pre>
+</div>
+</div>
+</section>
 <section id="visualising-a-workflow" class="level2">
 <h2 class="anchored" data-anchor-id="visualising-a-workflow">Visualising a workflow</h2>
 <p>Call <code>$visualize()</code> on any <code>Workflow</code> to render an interactive directed graph. Stations appear as rounded blue boxes, conditional Routes as dashed arrows labelled “cond”, and the entry Station is reached via a green <strong>START</strong> node.</p>
@@ -1504,7 +1604,7 @@ travellers never set foot on.
 <li><p><strong><code>$set_daemons(n)</code></strong> Creates <code>n</code> parallel worker processes.</p></li>
 <li><p><strong><code>$add_parallel_group(from, stations, to, merge_fn)</code></strong> Defines which stations run in parallel:</p>
 <ul>
-<li><code>from</code>: predecessor station (all parallel stations receive its output)</li>
+<li><code>from</code>: predecessor station. It runs first, in the same step as the group, and all parallel stations receive its output. Its own routes are not followed: the run goes on to <code>to</code>.</li>
 <li><code>stations</code>: vector of station names to run concurrently</li>
 <li><code>to</code>: successor station (receives merged results)</li>
 <li><code>merge_fn</code>: function to combine results from all parallel stations</li>

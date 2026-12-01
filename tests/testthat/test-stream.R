@@ -373,8 +373,13 @@ test_that("parallel groups never ship the callback to daemons", {
 
   expect_equal(res, "x-a\nx-b")
   completed <- Filter(function(e) e$type == "station_completed", col$events)
-  expect_setequal(vapply(completed, function(e) e$data$station, character(1)), c("a", "b"))
-  expect_true(all(vapply(completed, function(e) isTRUE(e$data$parallel), logical(1))))
+  stations <- vapply(completed, function(e) e$data$station, character(1))
+  parallel <- vapply(completed, function(e) isTRUE(e$data$parallel), logical(1))
+  # "start" runs first, in the main process; then "a" and "b" in parallel.
+  expect_setequal(stations, c("start", "a", "b"))
+  expect_equal(stations[[1]], "start")
+  expect_false(parallel[[1]])
+  expect_setequal(stations[parallel], c("a", "b"))
 })
 
 # ── WorkflowAgent + LeadAgent ─────────────────────────────────────────────────

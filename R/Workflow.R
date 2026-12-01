@@ -202,6 +202,46 @@ Workflow <- R6::R6Class(
       invisible(self)
     },
 
+    # -- validate --------------------------------------------------------------
+
+    #' @description Check the workflow before running it.
+    #'
+    #' Looks at the Stations, Routes and parallel groups, without running
+    #' anything or calling an LLM, and reports:
+    #'
+    #' - **errors**: loops the run can never leave, where every Route leads
+    #'   back into the loop (the run would go on until the 500-step limit,
+    #'   calling its agents each time), and a workflow without Stations.
+    #'   \code{$run()} refuses to start when there is one.
+    #' - **warnings**: Stations that never run because nothing leads to
+    #'   them; Routes that are never followed (a second unconditional Route
+    #'   from the same Station, the Routes of a Station that starts a
+    #'   parallel group or only runs inside one); and a Station that
+    #'   starts several parallel groups.
+    #'
+    #' Workflows wrapped with \code{$as_agent()} and used as Stations are
+    #' checked too. Conditions on Routes are not run: a conditional Route
+    #' counts as one the run may follow.
+    #'
+    #' @param quiet `[logical(1)]` If `TRUE`, nothing is printed.
+    #' @return Invisibly, a data frame with one row per issue and the
+    #'   columns `level` (`"error"` or `"warning"`), `check`, `stations`
+    #'   and `message`. It has no rows when nothing was found.
+    #' @examples
+    #' wf <- Workflow$new("guide")
+    #' wf$add_station("draft", function(x) paste("Draft about", x))
+    #' wf$add_station("review", function(x) paste("Reviewed:", x))
+    #' wf$add_station("translate", function(x) x)
+    #' wf$add_route("draft", "review")
+    #' wf$add_route("review", "draft")
+    #' wf$validate()
+    validate = function(quiet = FALSE) {
+      checkmate::assert_flag(quiet)
+      issues <- private$.issues()
+      if (!quiet) print_workflow_issues(issues, self$name)
+      invisible(issues)
+    },
+
     # -- run -------------------------------------------------------------------
 
     #' @description Execute the workflow sequentially.
@@ -236,6 +276,17 @@ Workflow <- R6::R6Class(
 
       if (length(private$.stations) == 0L) {
         cli::cli_abort("No Stations defined. Use {.fn add_station} first.")
+      }
+
+      # Refuse a run that could never end, before any agent is called.
+      issues <- private$.issues()
+      errors <- issues[issues$level == "error", , drop = FALSE]
+      if (nrow(errors)) {
+        cli::cli_abort(c(
+          "Workflow {.val {self$name}} cannot run:",
+          stats::setNames(cli_escape(errors$message), rep("x", nrow(errors))),
+          "i" = "Call {.code $validate()} to see every issue."
+        ), class = "mini007_invalid_workflow", call = NULL)
       }
 
       entry <- if (!is.null(private$.entry)) {
@@ -360,7 +411,10 @@ Workflow <- R6::R6Class(
     #' Requires `$set_daemons(n > 0)` to be called first.
     #'
     #' @param from `[character(1)]` Name of the predecessor Station whose
-    #'   output feeds into the parallel group.
+    #'   output feeds into the parallel group. It runs first, in the same
+    #'   step as the group (so a HITL pause at that step reviews the group's
+    #'   merged result), and its own Routes are not followed: the run goes on
+    #'   to `to`.
     #' @param stations `[character]` Names of Stations to run in parallel.
     #'   All must exist and not be the `from` Station.
     #' @param to `[character(1)]` Name of the successor Station that receives
@@ -606,6 +660,13 @@ Workflow <- R6::R6Class(
 
   # -- private ----------------------------------------------------------------
   private = list(
+    # The issues $validate() reports.
+    .issues = function() {
+      workflow_issues(
+        private$.stations, private$.routes, private$.parallel_groups, private$.entry
+      )
+    },
+
     .stations         = list(),
     .routes           = list(),
     .entry            = NULL,
@@ -661,6 +722,40 @@ Workflow <- R6::R6Class(
     # is defined, calls fallback(input, error); otherwise re-raises the last error.
     # A cancellation raised by `on_event` is never retried nor sent to the
     # fallback - it propagates immediately.
+    # Runs one Station (or takes its output from the cache), with its
+    # retries and fallback, and emits its start and completion events.
+    # Returns list(result, cache_key, from_cache); caching the result is
+    # left to the caller, after any HITL review.
+    .run_station = function(name, input, step, on_event = NULL) {
+      station   <- private$.stations[[name]]
+      cache_key <- private$.cache_key(name, input)
+      from_cache <- self$use_cache &&
+        exists(cache_key, envir = self$cache, inherits = FALSE)
+
+      emit_event(on_event, new_event(
+        "station_started", self$name,
+        station = name, step = step, input = input
+      ))
+
+      if (from_cache) {
+        cli::cli_alert_info("[cache] Station {.val {name}}.")
+        result <- get(cache_key, envir = self$cache, inherits = FALSE)
+      } else {
+        cli::cli_text("  {cli::col_blue('->')} Station {.val {name}}")
+        result <- private$.invoke_handler_safe(
+          station, input,
+          on_event = forward_events(on_event, station = name, step = step)
+        )
+      }
+
+      emit_event(on_event, new_event(
+        "station_completed", self$name, text = result,
+        station = name, step = step, from_cache = from_cache
+      ))
+
+      list(result = result, cache_key = cache_key, from_cache = from_cache)
+    },
+
     .invoke_handler_safe = function(station, input, on_event = NULL) {
       max_retries <- station$max_retries
       retry_delay <- station$retry_delay
@@ -919,41 +1014,33 @@ Workflow <- R6::R6Class(
             parallel_group <- private$.find_parallel_group(current)
 
             if (!is.null(parallel_group)) {
+              # The Station the group starts from runs first, in the same
+              # step, and the group gets its output.
+              start <- private$.run_station(current, current_input, steps_taken, on_event)
+              if (!start$from_cache && self$use_cache) {
+                assign(start$cache_key, start$result, envir = self$cache)
+              }
+              trace[[length(trace) + 1L]] <- list(
+                step    = steps_taken,
+                station = current,
+                input   = current_input,
+                output  = start$result
+              )
+              group_input <- start$result
               proposed_result <- private$.execute_parallel_group_compute(
-                parallel_group, current_input,
+                parallel_group, group_input,
                 step = steps_taken, on_event = on_event
               )
-              context <- list(kind = "parallel", parallel_group = parallel_group)
+              context <- list(
+                kind = "parallel", parallel_group = parallel_group,
+                group_input = group_input
+              )
               station_label <- "parallel_group"
             } else {
-              station   <- private$.stations[[current]]
-              cache_key <- private$.cache_key(current, current_input)
-              from_cache <- self$use_cache &&
-                exists(cache_key, envir = self$cache, inherits = FALSE)
-
-              emit_event(on_event, new_event(
-                "station_started", self$name,
-                station = current, step = steps_taken, input = current_input
-              ))
-
-              if (from_cache) {
-                cli::cli_alert_info("[cache] Station {.val {current}}.")
-                proposed_result <- get(cache_key, envir = self$cache, inherits = FALSE)
-              } else {
-                cli::cli_text("  {cli::col_blue('->')} Station {.val {current}}")
-                proposed_result <- private$.invoke_handler_safe(
-                  station, current_input,
-                  on_event = forward_events(on_event, station = current, step = steps_taken)
-                )
-              }
-
-              emit_event(on_event, new_event(
-                "station_completed", self$name, text = proposed_result,
-                station = current, step = steps_taken, from_cache = from_cache
-              ))
-
+              ran <- private$.run_station(current, current_input, steps_taken, on_event)
+              proposed_result <- ran$result
               context <- list(
-                kind = "station", cache_key = cache_key, from_cache = from_cache
+                kind = "station", cache_key = ran$cache_key, from_cache = ran$from_cache
               )
               station_label <- current
             }
@@ -969,7 +1056,8 @@ Workflow <- R6::R6Class(
                 steps_taken = steps_taken, context = context
               )
               result <- private$.request_confirmation(
-                steps_taken, station_label, current_input,
+                steps_taken, station_label,
+                if (context$kind == "parallel") context$group_input %||% current_input else current_input,
                 proposed_result, state_snapshot
               )
             } else {
@@ -992,7 +1080,7 @@ Workflow <- R6::R6Class(
           trace[[length(trace) + 1L]] <- list(
             step    = steps_taken,
             station = if (context$kind == "parallel") "parallel_group" else current,
-            input   = current_input,
+            input   = if (context$kind == "parallel") context$group_input %||% current_input else current_input,
             output  = result
           )
 

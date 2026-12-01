@@ -371,6 +371,14 @@ ul.task-list li input[type="checkbox"] {
 
 <section id="mini007-development-version" class="level1">
 <h1>mini007 (development version)</h1>
+<section id="checking-a-workflow" class="level4">
+<h4 class="anchored" data-anchor-id="checking-a-workflow">Checking a workflow</h4>
+<ul>
+<li><code>Workflow$validate()</code> checks a workflow without running it: loops the run can never leave and a workflow without Stations (errors), and Stations that never run, Routes that are never followed, or a Station that starts several parallel groups (warnings). Wrapped workflows are checked too. It returns the issues as a data frame.</li>
+<li><code>Workflow$run()</code> refuses to start a workflow that could never end (error class <code>mini007_invalid_workflow</code>), instead of calling its agents until the 500-step limit.</li>
+<li>Fix: the Station a parallel group starts from (<code>from</code> in <code>$add_parallel_group()</code>) is now run, and the group’s Stations get its output, as documented. It used to be skipped, so the group got the Station’s input. It runs in the same step as the group, so step numbers (eg. in <code>$set_hitl()</code>) are unchanged, and a HITL pause at that step still reviews the group’s merged result. Workflows that start groups from a pass-through Station such as <code>identity</code> give the same results.</li>
+</ul>
+</section>
 <section id="asking-the-user" class="level4">
 <h4 class="anchored" data-anchor-id="asking-the-user">Asking the user</h4>
 <ul>

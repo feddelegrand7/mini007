@@ -637,8 +637,8 @@ test_that("pause mode pauses on a parallel group merge and resumes correctly", {
   wf$set_daemons(2)
   on.exit(wf$set_daemons(0), add = TRUE)
   wf$add_parallel_group("start", c("p1", "p2"), to = "finish")
-  # Step 1 is the parallel group itself ("start" is only an attachment
-  # point and is never invoked as a handler when a group starts from it).
+  # "start" and its parallel group share step 1: the pause reviews the
+  # group's merged result.
   wf$set_hitl(1L, mode = "pause")
 
   pending <- wf$run("go")
@@ -648,6 +648,50 @@ test_that("pause mode pauses on a parallel group merge and resumes correctly", {
 
   result <- wf$resume(pending$request_id, action = "continue")
   expect_equal(result, "[go-1\ngo-2]")
+})
+
+test_that("the station a parallel group starts from runs first, and the group gets its output", {
+  calls <- 0
+  wf <- Workflow$new("W", use_cache = FALSE)
+  wf$add_station("intake", function(x) paste("site:", x))
+  wf$add_station("prep", function(x) { calls <<- calls + 1; toupper(x) })
+  wf$add_station("history", function(x) paste("history of", x))
+  wf$add_station("food", function(x) paste("food of", x))
+  wf$add_station("join", function(x) paste0("[", x, "]"))
+  wf$add_route("intake", "prep")
+  # Routes from the station that starts a group are not followed.
+  wf$add_route("prep", "intake")
+  wf$set_daemons(2)
+  on.exit(wf$set_daemons(0), add = TRUE)
+  wf$add_parallel_group("prep", c("history", "food"), to = "join")
+
+  out <- wf$run("timgad")
+  expect_equal(out, "[history of SITE: TIMGAD\nfood of SITE: TIMGAD]")
+  expect_equal(calls, 1)
+
+  # "prep" and the group share step 2, so the step numbers are unchanged.
+  trace <- wf$run_history[[length(wf$run_history)]]$trace
+  expect_equal(vapply(trace, `[[`, integer(1), "step"), c(1L, 2L, 2L, 3L))
+  expect_equal(vapply(trace, `[[`, character(1), "station"),
+               c("intake", "prep", "parallel_group", "join"))
+  expect_equal(trace[[3]]$input, "SITE: TIMGAD")
+})
+
+test_that("a HITL pause on a group step reviews the merged result of the group's stations", {
+  wf <- Workflow$new("W", use_cache = FALSE)
+  wf$add_station("prep", toupper)
+  wf$add_station("p1", function(x) paste0(x, "-1"))
+  wf$add_station("p2", function(x) paste0(x, "-2"))
+  wf$add_station("finish", function(x) paste0("[", x, "]"))
+  wf$set_daemons(2)
+  on.exit(wf$set_daemons(0), add = TRUE)
+  wf$add_parallel_group("prep", c("p1", "p2"), to = "finish")
+  wf$set_hitl(1L, mode = "pause")
+
+  pending <- wf$run("go")
+  expect_equal(pending$proposed_output, "GO-1\nGO-2")
+  result <- wf$resume(pending$request_id, action = "edit", value = "edited")
+  expect_equal(result, "[edited]")
 })
 
 # ── as_agent ─────────────────────────────────────────────────────────────────

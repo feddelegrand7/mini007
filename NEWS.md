@@ -1,5 +1,23 @@
 # mini007 (development version)
 
+#### Checking a workflow
+
+- `Workflow$validate()` checks a workflow without running it: loops the
+  run can never leave and a workflow without Stations (errors), and
+  Stations that never run, Routes that are never followed, or a Station
+  that starts several parallel groups (warnings). Wrapped workflows are
+  checked too. It returns the issues as a data frame.
+- `Workflow$run()` refuses to start a workflow that could never end
+  (error class `mini007_invalid_workflow`), instead of calling its agents
+  until the 500-step limit.
+- Fix: the Station a parallel group starts from (`from` in
+  `$add_parallel_group()`) is now run, and the group's Stations get its
+  output, as documented. It used to be skipped, so the group got the
+  Station's input. It runs in the same step as the group, so step numbers
+  (eg. in `$set_hitl()`) are unchanged, and a HITL pause at that step still
+  reviews the group's merged result. Workflows that start groups from a
+  pass-through Station such as `identity` give the same results.
+
 #### Asking the user
 
 - `ask_human_tool()` gives an agent a tool to ask the user a question in
