@@ -1509,8 +1509,9 @@ travellers never set foot on.
 <li><code>to</code>: successor station (receives merged results)</li>
 <li><code>merge_fn</code>: function to combine results from all parallel stations</li>
 </ul></li>
-<li><p><strong>Execution</strong> All parallel stations run concurrently in separate daemons</p></li>
+<li><p><strong>Execution</strong> All parallel stations run concurrently in separate daemons. Each daemon works on a copy of the station’s agents; when it finishes, their conversation, cost and traces are copied back to your agents, so budgets keep counting across parallel runs. This also covers agents used inside a function handler, a <code>LeadAgent</code> or a wrapped <code>Workflow</code>. If a station fails, the workflow fails with the error of every failed station (class <code>mini007_parallel_error</code>).</p></li>
 <li><p><strong>Visualization</strong> <code>$visualize()</code> shows parallel routes in <strong>red with ∥ symbol</strong> to distinguish from sequential routes</p></li>
+<li><p><strong>Shared daemons</strong> The daemons belong to the R session: every <code>Workflow</code> and <code>LeadAgent</code> shares the same pool, and the last <code>$set_daemons()</code> call sets its size.</p></li>
 </ol>
 
 

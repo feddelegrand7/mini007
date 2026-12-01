@@ -1,5 +1,36 @@
 # mini007 (development version)
 
+#### Fixes to costs, budgets and parallel runs
+
+- An agent's cost no longer drops when its history is edited:
+  `reset_conversation_history()`, `keep_last_n_messages()`,
+  `clear_and_summarise_messages()` or assigning `$messages` used to erase
+  what was spent (letting an agent run past its budget), or turn the cost
+  into `NA` (which switched the budget off). `$cost` and
+  `get_usage_stats()` now count everything spent.
+- `$cost` keeps six decimals instead of four, so the cost of cheap calls is
+  no longer shown as 0. `get_usage_stats()` reads the current cost instead
+  of the last one stored.
+- The `warn_at` notice is given once per budget, as documented, instead of
+  before every call.
+- `Agent$new()` checks that `budget` is a single non-negative number.
+- `LeadAgent$new()` takes a `budget`, and a `LeadAgent` now tracks the cost
+  of its own calls (planning, matching, judging, synthesising) and enforces
+  its budget on them. Its `$cost` used to stay `NA`.
+- Parallel runs (`Workflow` parallel groups, `LeadAgent$broadcast(parallel =
+  TRUE)`): each daemon works on a copy of the agents, and their
+  conversation, cost and traces are now copied back, so budgets keep
+  counting across parallel runs. This covers agents used through a function
+  handler, a `LeadAgent`, a `RouterAgent` or a wrapped `Workflow` too.
+  Prices set with `set_prices()` now also apply in the daemons.
+- A failing parallel station or agent now fails the run with an error of
+  class `mini007_parallel_error` listing each failure; its error message
+  used to be passed on as if it were the station's output.
+- mirai daemons are shared by the whole R session. Calling `$set_daemons()`
+  on a second `Workflow` or `LeadAgent` (or building a second parallel
+  workflow with `ArchitectAgent`) no longer fails with "daemons already
+  set": it resizes the shared pool.
+
 #### Designing workflows
 
 - New `ArchitectAgent`: an agent that designs and builds a multi-agent

@@ -383,24 +383,30 @@ test_that("keep_last_n_messages validates input", {
 
 # --- Usage stats ---
 test_that("get_usage_stats handles different cost scenarios", {
-  agent <- Agent$new("StatsTest", "I", dummy_chat$clone())
+  # The cost is read from the chat, so drive it from there.
+  CostChat <- R6::R6Class("Chat", inherit = DummyChat, public = list(
+    cost = NA_real_,
+    get_cost = function(include = "all") self$cost
+  ))
+  agent <- Agent$new("StatsTest", "I", CostChat$new())
 
   # Test with no budget set
   stats <- agent$get_usage_stats()
   expect_true(is.na(stats$budget))
   expect_true(is.na(stats$budget_remaining))
 
-  # Test with budget but no cost
+  # Test with budget but no known cost
   agent$set_budget(10)
   stats <- agent$get_usage_stats()
   expect_equal(stats$budget, 10)
   expect_true(is.na(stats$budget_remaining)) # because cost is NA
 
   # Test with both budget and cost
-  agent$cost <- 3.5
+  agent$llm_object$cost <- 3.5
   stats <- agent$get_usage_stats()
   expect_equal(stats$estimated_cost, 3.5)
   expect_equal(stats$budget_remaining, 6.5)
+  expect_equal(agent$cost, 3.5)
 })
 
 # --- Field access and initialization ---
@@ -496,13 +502,18 @@ test_that("Agent budget calculations handle edge values", {
   agent$set_budget(0.001)
   expect_equal(agent$budget, 0.001)
 
+  CostChat <- R6::R6Class("Chat", inherit = DummyChat, public = list(
+    cost = 0,
+    get_cost = function(include = "all") self$cost
+  ))
+  agent <- Agent$new("BudgetEdge", "I", CostChat$new(), budget = 0.001)
+
   # Test with zero cost
-  agent$cost <- 0
   stats <- agent$get_usage_stats()
   expect_equal(stats$budget_remaining, 0.001)
 
   # Test with cost exceeding budget
-  agent$cost <- 0.01
+  agent$llm_object$cost <- 0.01
   stats <- agent$get_usage_stats()
   expect_true(stats$budget_remaining < 0)
 })

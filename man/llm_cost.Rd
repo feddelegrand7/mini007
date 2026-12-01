@@ -20,8 +20,13 @@ The cost in US dollars of the conversation held by an ellmer chat object,
 as used by agents. When a price was registered for the chat's model with
 [set_prices()], the cost is computed from the token usage of each
 assistant turn with that price. Otherwise it is ellmer's own estimate
-(`llm_object$get_cost()`), which is `NA` for models ellmer has no price
-for.
+(the cost ellmer records on each assistant turn), which is `NA` for
+models ellmer has no price for. Turns without a recorded cost, such as
+turns rebuilt from an agent's edited history, count as zero, so the cost
+is `NA` only when no turn has a known cost.
+
+An agent's own cost (`$cost`, `$get_usage_stats()`) also keeps what was
+spent on turns that were later removed from its history.
 }
 \examples{
 \dontrun{

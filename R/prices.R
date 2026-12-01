@@ -154,8 +154,13 @@ tokens_cost <- function(tokens, price) {
 #' as used by agents. When a price was registered for the chat's model with
 #' [set_prices()], the cost is computed from the token usage of each
 #' assistant turn with that price. Otherwise it is ellmer's own estimate
-#' (`llm_object$get_cost()`), which is `NA` for models ellmer has no price
-#' for.
+#' (the cost ellmer records on each assistant turn), which is `NA` for
+#' models ellmer has no price for. Turns without a recorded cost, such as
+#' turns rebuilt from an agent's edited history, count as zero, so the cost
+#' is `NA` only when no turn has a known cost.
+#'
+#' An agent's own cost (`$cost`, `$get_usage_stats()`) also keeps what was
+#' spent on turns that were later removed from its history.
 #'
 #' @param llm_object An ellmer chat object (eg. an agent's `$llm_object`).
 #' @param include `"all"` (default) for the whole conversation, or `"last"`
@@ -178,12 +183,7 @@ llm_cost <- function(llm_object, include = c("all", "last")) {
   }
 
   if (is.null(price)) {
-    cost <- tryCatch(
-      if (include == "all") llm_object$get_cost() else llm_object$get_cost(include = "last"),
-      error = function(e) NA_real_
-    )
-    cost <- suppressWarnings(as.numeric(unclass(cost)))
-    return(if (length(cost)) cost[[1L]] else NA_real_)
+    return(recorded_cost(llm_object, include))
   }
 
   turns <- llm_object$get_turns()
@@ -191,4 +191,30 @@ llm_cost <- function(llm_object, include = c("all", "last")) {
   if (!length(assistant)) return(0)
   if (include == "last") assistant <- assistant[length(assistant)]
   sum(vapply(assistant, function(turn) tokens_cost(turn@tokens, price), numeric(1L)))
+}
+
+# ellmer's recorded cost. ellmer >= 0.4 stores each assistant turn's cost on
+# the turn, and $get_cost() is NA as soon as one turn has none. Turns that
+# mini007 rebuilds from an edited history carry no cost, so sum the turns
+# that have one instead.
+recorded_cost <- function(llm_object, include = "all") {
+  turns <- tryCatch(llm_object$get_turns(), error = function(e) NULL)
+  assistant <- Filter(function(turn) {
+    isTRUE(tryCatch(identical(turn@role, "assistant"), error = function(e) FALSE))
+  }, turns)
+
+  if (include == "last") assistant <- assistant[length(assistant)]
+  costs <- vapply(assistant, function(turn) {
+    value <- tryCatch(suppressWarnings(as.numeric(turn@cost)), error = function(e) NA_real_)
+    if (length(value) == 1L) value else NA_real_
+  }, numeric(1L))
+  if (length(costs) && !all(is.na(costs))) return(sum(costs, na.rm = TRUE))
+
+  # No turn records a cost: ask the chat itself (NA for an unknown price).
+  cost <- tryCatch(
+    if (include == "all") llm_object$get_cost() else llm_object$get_cost(include = "last"),
+    error = function(e) NA_real_
+  )
+  cost <- suppressWarnings(as.numeric(unclass(cost)))
+  if (length(cost)) cost[[1L]] else NA_real_
 }

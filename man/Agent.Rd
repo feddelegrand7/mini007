@@ -500,9 +500,12 @@ agent_copy <- agent$clone_agent()
 
 \item{\code{budget_policy}}{A list controlling budget behavior: on_exceed and warn_at.}
 
-\item{\code{budget_warned}}{Internal flag indicating whether warn_at notice was emitted.}
+\item{\code{budget_warned}}{Whether the `warn_at` notice was already given for
+the current budget. It is given once, and again after \code{$set_budget()}.}
 
-\item{\code{cost}}{The current cost of the agent}
+\item{\code{cost}}{The agent's total cost in USD so far, including what was
+spent on messages later removed from its history. `NA` when the model's
+price is unknown.}
 
 \item{\code{tools}}{A list of registered tools available to the agent}
 

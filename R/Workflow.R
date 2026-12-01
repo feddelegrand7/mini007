@@ -319,6 +319,14 @@ Workflow <- R6::R6Class(
     #' When `n > 0`, daemons are created via \code{mirai::daemons()}.
     #' Call with `n = 0` to shut down all daemons.
     #'
+    #' The daemons belong to the R session: every `Workflow` and `LeadAgent`
+    #' shares the same pool, and the last call sets its size. Each parallel
+    #' station runs on a copy of its agents; once it finishes, their
+    #' conversation, cost and traces are copied back to the original agents
+    #' (also for agents that a function handler, a `LeadAgent` or a wrapped
+    #' `Workflow` runs). A station that fails makes the workflow fail, with
+    #' the errors of every failed station.
+    #'
     #' @param n `[integerish(1)]` Number of daemon processes (default `0`).
     #'   Use number of cores for optimal CPU parallelism.
     #'
@@ -327,17 +335,14 @@ Workflow <- R6::R6Class(
       checkmate::assert_integerish(n, lower = 0L, len = 1L, any.missing = FALSE)
       n <- as.integer(n)
 
-      if (n > 0L && self$n_daemons == 0L) {
-        mirai::daemons(n)
-        self$n_daemons <- n
+      before <- running_daemons()
+      configure_daemons(n)
+      self$n_daemons <- n
+      if (n == 0L) {
+        if (before > 0L) cli::cli_alert_success("Parallel daemons shut down.")
+      } else if (before == 0L) {
         cli::cli_alert_success("Parallel daemons initialized: {n} worker(s).")
-      } else if (n == 0L && self$n_daemons > 0L) {
-        mirai::daemons(0)
-        self$n_daemons <- 0L
-        cli::cli_alert_success("Parallel daemons shut down.")
-      } else if (n > 0L && self$n_daemons > 0L && n != self$n_daemons) {
-        mirai::daemons(n)
-        self$n_daemons <- n
+      } else if (before != n) {
         cli::cli_alert_success("Parallel daemons resized to {n} worker(s).")
       }
 
@@ -836,27 +841,20 @@ Workflow <- R6::R6Class(
 
         cli::cli_text("  {cli::col_blue('\u2192')} {name}")
 
-        mirai::mirai(
-          {
-            private$.invoke_handler_safe(station, input)
-          },
-          private = private,
-          station = station,
-          input = input
-        )
+        # The daemon gets a copy of the station: its agents' conversation,
+        # cost and traces are copied back by collect_parallel().
+        parallel_task(station, function(station) private$.invoke_handler_safe(station, input))
       })
 
       names(tasks) <- station_names
 
       cli::cli_alert_info("Waiting for {length(station_names)} parallel task{?s}...")
 
+      handlers <- lapply(station_names, function(name) private$.stations[[name]]$handler)
       results <- tryCatch(
-        stats::setNames(
-          lapply(tasks, function(m) m[]),
-          names(tasks)
-        ),
+        collect_parallel(tasks, handlers, what = "station"),
         error = function(e) {
-          cli::cli_alert_danger("Parallel execution failed: {e$message}")
+          cli::cli_alert_danger("Parallel execution failed: {conditionMessage(e)}")
           stop(e)
         }
       )

@@ -607,7 +607,7 @@ the default) or `"pause"` (non-blocking: \code{$invoke()} returns a
 \subsection{Method \code{new()}}{
 Initializes the LeadAgent with a built-in task-decomposition prompt.
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{LeadAgent$new(name, llm_object)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{LeadAgent$new(name, llm_object, budget = NA)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
@@ -616,6 +616,10 @@ Initializes the LeadAgent with a built-in task-decomposition prompt.
 \item{\code{name}}{A short name for the coordinator (e.g. `"lead"`).}
 
 \item{\code{llm_object}}{The LLM object generate by ellmer (eg. output of ellmer::chat_openai)}
+
+\item{\code{budget}}{Budget in US$ for the lead's own LLM calls (planning,
+matching agents to tasks, judging and synthesising), as in [Agent].
+Each registered agent keeps its own budget.}
 }
 \if{html}{\out{</div>}}
 }
@@ -1056,6 +1060,8 @@ A list of lists containing agent_id, agent_name, model_name, model_provider, and
 \if{latex}{\out{\hypertarget{method-LeadAgent-set_daemons}{}}}
 \subsection{Method \code{set_daemons()}}{
 Configure parallel execution daemons for parallel broadcast using mirai.
+The daemons belong to the R session and are shared with every
+`Workflow` and `LeadAgent`; the last call sets the pool's size.
 \subsection{Usage}{
 \if{html}{\out{<div class="r">}}\preformatted{LeadAgent$set_daemons(n = 0L)}\if{html}{\out{</div>}}
 }

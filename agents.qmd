@@ -338,7 +338,13 @@ get_prices()    # the registered prices
 clear_prices()  # back to ellmer's prices
 ```
 
-`llm_cost(agent$llm_object)` returns the unrounded cost of an agent's conversation.
+`llm_cost(agent$llm_object)` returns the cost of the turns the chat currently holds.
+
+#### What the cost counts
+
+`$cost` and `get_usage_stats()` count everything the agent has spent, including messages later removed with `reset_conversation_history()`, `keep_last_n_messages()` or `clear_and_summarise_messages()`, so clearing the history does not reset the budget. The budget is checked before each call: the call that crosses it still completes, and the next one is refused (or warned about, or asked about, depending on the policy). The `warn_at` notice is given once, and again after a new `set_budget()`.
+
+A `LeadAgent` takes a `budget` too. It covers the lead's own calls (planning, matching agents to tasks, judging), while each registered agent keeps its own.
 
 ## Generate and execute R code from natural language
 

@@ -48,6 +48,9 @@ LeadAgent <- R6::R6Class(
     #' Initializes the LeadAgent with a built-in task-decomposition prompt.
     #' @param name A short name for the coordinator (e.g. `"lead"`).
     #' @param llm_object The LLM object generate by ellmer (eg. output of ellmer::chat_openai)
+    #' @param budget Budget in US$ for the lead's own LLM calls (planning,
+    #'   matching agents to tasks, judging and synthesising), as in [Agent].
+    #'   Each registered agent keeps its own budget.
     #' @examples
     #'
     #'   # An API KEY is required in order to invoke the agents
@@ -63,7 +66,7 @@ LeadAgent <- R6::R6Class(
     #'  )
     #'
     #'
-    initialize = function(name, llm_object) {
+    initialize = function(name, llm_object, budget = NA) {
 
       system_prompt <- paste0(
         "You are a task decomposition assistant. ",
@@ -73,7 +76,8 @@ LeadAgent <- R6::R6Class(
         "Write the subtask as it is. Do not include numerotation (like 1., 2. and so on), write the subtask plain and simple"
       )
 
-      super$initialize(name = name, instruction = system_prompt, llm_object = llm_object)
+      super$initialize(name = name, instruction = system_prompt, llm_object = llm_object,
+                       budget = budget)
       self$n_daemons <- 0L
 
     },
@@ -356,6 +360,8 @@ LeadAgent <- R6::R6Class(
         cli::cli_abort(err_msg)
       }
 
+      on.exit(private$.update_cost(), add = TRUE)
+
       prompt_invoke_same_as_plan <- FALSE
 
 
@@ -434,6 +440,7 @@ LeadAgent <- R6::R6Class(
         )
       }
       private$.pending[[request_id]] <- NULL
+      on.exit(private$.update_cost(), add = TRUE)
 
       step_index <- pending$step
       step <- self$agents_interaction[[step_index]]
@@ -508,6 +515,9 @@ LeadAgent <- R6::R6Class(
         cli::cli_abort("No agents registered. Use `register_agents()` to add sub-agents before generating a plan.")
       }
 
+      private$.lead_budget_check()
+      on.exit(private$.update_cost(), add = TRUE)
+
       subtasks <- private$.analyze_prompt(prompt)
 
       plan <- lapply(subtasks, function(task) {
@@ -542,6 +552,8 @@ LeadAgent <- R6::R6Class(
 
     #' @description
     #' Configure parallel execution daemons for parallel broadcast using mirai.
+    #' The daemons belong to the R session and are shared with every
+    #' `Workflow` and `LeadAgent`; the last call sets the pool's size.
     #' @param n `[integerish(1)]` Number of daemon processes (default `0`). Use `0` to shut down daemons.
     #' @return Invisibly returns `self`.
     #' @examples \dontrun{
@@ -557,17 +569,14 @@ LeadAgent <- R6::R6Class(
       checkmate::assert_integerish(n, lower = 0L, len = 1L, any.missing = FALSE)
       n <- as.integer(n)
 
-      if (n > 0L && self$n_daemons == 0L) {
-        mirai::daemons(n)
-        self$n_daemons <- n
+      before <- running_daemons()
+      configure_daemons(n)
+      self$n_daemons <- n
+      if (n == 0L) {
+        if (before > 0L) cli::cli_alert_success("Parallel daemons shut down.")
+      } else if (before == 0L) {
         cli::cli_alert_success("Parallel daemons initialized: {n} worker(s).")
-      } else if (n == 0L && self$n_daemons > 0L) {
-        mirai::daemons(0)
-        self$n_daemons <- 0L
-        cli::cli_alert_success("Parallel daemons shut down.")
-      } else if (n > 0L && self$n_daemons > 0L && n != self$n_daemons) {
-        mirai::daemons(n)
-        self$n_daemons <- n
+      } else if (before != n) {
         cli::cli_alert_success("Parallel daemons resized to {n} worker(s).")
       }
 
@@ -647,20 +656,17 @@ LeadAgent <- R6::R6Class(
           "Broadcasting to {length(self$agents)} agent{?s} in parallel..."
         )
 
+        # Each daemon works on a copy of its agent; collect_parallel() copies
+        # the agent's conversation and cost back, and fails on any error.
         tasks <- lapply(self$agents, function(agent) {
-          mirai::mirai(
-            {
-              agent$invoke(prompt)
-            },
-            agent  = agent,
-            prompt = prompt
-          )
+          parallel_task(agent, function(agent) agent$invoke(prompt))
         })
+        names(tasks) <- vapply(self$agents, function(agent) agent$name, character(1))
 
         raw_results <- tryCatch(
-          lapply(tasks, function(m) m[]),
+          unname(collect_parallel(tasks, self$agents, what = "agent")),
           error = function(e) {
-            cli::cli_alert_danger("Parallel broadcast failed: {e$message}")
+            cli::cli_alert_danger("Parallel broadcast failed: {conditionMessage(e)}")
             stop(e)
           }
         )
@@ -964,6 +970,8 @@ LeadAgent <- R6::R6Class(
         "\nReturn ONLY the final response text. Nothing else. Do not talk. Just return the best response"
       )
 
+      private$.lead_budget_check()
+      on.exit(private$.update_cost(), add = TRUE)
       result <- private$.safe_chat(judge_prompt)
 
       final_result <- list(
@@ -1171,6 +1179,8 @@ LeadAgent <- R6::R6Class(
           "Just provide the direct answer to the task."
         )
 
+        private$.lead_budget_check()
+        on.exit(private$.update_cost(), add = TRUE)
         final_response <- private$.safe_chat(synthesis_prompt)
       }
 
@@ -1205,6 +1215,11 @@ LeadAgent <- R6::R6Class(
     # immediately instead of continuing the loop. `on_event` is the streaming
     # callback of the current $invoke()/$resume() call (NULL when not
     # streaming); sub-agent events are forwarded to it tagged with the step.
+    # The lead's budget covers its own calls; checked before each of them.
+    .lead_budget_check = function() {
+      if (!is.na(self$budget)) private$.check_budget()
+    },
+
     .run_steps = function(start_index, on_event = NULL) {
       if (start_index > length(self$agents_interaction)) {
         final <- self$agents_interaction[[length(self$agents_interaction)]]$response
@@ -1367,6 +1382,7 @@ LeadAgent <- R6::R6Class(
     # memory is attached, the same call also distills a lesson, so learning
     # costs no extra request.
     .judge_step = function(task, response) {
+      private$.lead_budget_check()
       learn <- !is.null(self$memory)
 
       fields <- list(

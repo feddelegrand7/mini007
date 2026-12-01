@@ -798,6 +798,7 @@ rain, and "Ahlam" (dreams) when contemplating a flower.</code></pre>
 <pre><code>[1] "To the main prompt  If I were Algerian, which song would I like to sing when running under the rain? how about a flower? openai_4_1_agent answered with If you were Algerian, you might like to sing \"Tellement N'brick\" by Cheb Hasni while running under the rain; if you were a flower, you might \"sing\" \"Fleur Fanée\" by Idir.\nopenai_4_1_nano_agent answered with You might enjoy singing \"Bent El Shalabeya\" by Hamid El Shaeri when running in the rain, and perhaps \"Helwa Ya Balady\" by Dalida when admiring a flower."</code></pre>
 </div>
 </div>
+<p>Each worker runs a copy of its agent; once it answers, the agent’s conversation and cost are copied back, and if any agent fails, <code>broadcast()</code> fails with its error. The workers are shared by the whole R session, with every <code>Workflow</code> and <code>LeadAgent</code>.</p>
 <p>Call <code>set_daemons(0)</code> to shut the workers down when you are done:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>lead_agent<span class="sc">$</span><span class="fu">set_daemons</span>(<span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>

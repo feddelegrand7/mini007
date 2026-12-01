@@ -113,8 +113,7 @@ ReActAgent <- R6::R6Class(
         # $invoke() syncs these itself, except when the run stopped early.
         if (!completed) {
           try({
-            cost <- llm_cost(self$llm_object)
-            if (!is.na(cost)) self$cost <- as.numeric(round(cost, 4))
+            private$.update_cost()
             private$.set_messages_from_turns()
           }, silent = TRUE)
         }

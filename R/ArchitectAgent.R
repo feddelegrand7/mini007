@@ -407,9 +407,9 @@ ArchitectAgent <- R6::R6Class(
     #' tools are built as [ReActAgent]s.
     #' @param blueprint The blueprint to build. Defaults to `$blueprint`.
     #' @param parallel `[logical(1)]` Whether a stage of several agents runs
-    #'   as a parallel group. If so, the workflow's daemons are started (one
-    #'   per agent of the widest stage); shut them down with
-    #'   \code{wf$set_daemons(0)}. With `FALSE`, its agents run one after
+    #'   as a parallel group. If so, daemons are started (one per agent of
+    #'   the widest stage) unless the session already has enough; shut them
+    #'   down with \code{wf$set_daemons(0)}. With `FALSE`, its agents run one after
     #'   another. Defaults to `TRUE`.
     #' @return The [Workflow]. The agents are in `$built_agents`.
     build = function(blueprint = self$blueprint, parallel = TRUE) {
@@ -485,7 +485,14 @@ ArchitectAgent <- R6::R6Class(
       quietly(wf$set_entry("intake"))
 
       widest <- max(lengths(blueprint$stages))
-      if (parallel && widest > 1L) quietly(wf$set_daemons(widest))
+      if (parallel && widest > 1L) {
+        # The daemons are shared by the session: reuse a big enough pool.
+        if (running_daemons() >= widest) {
+          wf$n_daemons <- running_daemons()
+        } else {
+          quietly(wf$set_daemons(widest))
+        }
+      }
 
       prev <- "intake"
       for (k in seq_along(blueprint$stages)) {
@@ -537,8 +544,7 @@ ArchitectAgent <- R6::R6Class(
     },
 
     .sync_cost = function() {
-      cost <- llm_cost(self$llm_object)
-      if (!is.na(cost)) self$cost <- as.numeric(round(cost, 4))
+      private$.update_cost()
       private$.set_messages_from_turns()
     },
 

@@ -437,9 +437,9 @@ tools are built as [ReActAgent]s.
 \item{\code{blueprint}}{The blueprint to build. Defaults to `$blueprint`.}
 
 \item{\code{parallel}}{`[logical(1)]` Whether a stage of several agents runs
-as a parallel group. If so, the workflow's daemons are started (one
-per agent of the widest stage); shut them down with
-\code{wf$set_daemons(0)}. With `FALSE`, its agents run one after
+as a parallel group. If so, daemons are started (one per agent of
+the widest stage) unless the session already has enough; shut them
+down with \code{wf$set_daemons(0)}. With `FALSE`, its agents run one after
 another. Defaults to `TRUE`.}
 }
 \if{html}{\out{</div>}}

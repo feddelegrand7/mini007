@@ -185,9 +185,8 @@ cat(guide)
 ```
 
 The architect's own cost covers the interview and the design. Each agent
-keeps its own cost, except the agents of a parallel stage: they ran in
-background processes, so their cost and history stayed there and show as
-`NA`:
+keeps its own cost, including the agents of a parallel stage, whose cost and
+history are copied back from the background processes they ran in:
 
 ```{r}
 architect$cost

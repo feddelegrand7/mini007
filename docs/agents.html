@@ -1002,7 +1002,12 @@ $budget_remaining
 <span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a><span class="fu">get_prices</span>()    <span class="co"># the registered prices</span></span>
 <span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a><span class="fu">clear_prices</span>()  <span class="co"># back to ellmer's prices</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>llm_cost(agent$llm_object)</code> returns the unrounded cost of an agent’s conversation.</p>
+<p><code>llm_cost(agent$llm_object)</code> returns the cost of the turns the chat currently holds.</p>
+</section>
+<section id="what-the-cost-counts" class="level4">
+<h4 class="anchored" data-anchor-id="what-the-cost-counts">What the cost counts</h4>
+<p><code>$cost</code> and <code>get_usage_stats()</code> count everything the agent has spent, including messages later removed with <code>reset_conversation_history()</code>, <code>keep_last_n_messages()</code> or <code>clear_and_summarise_messages()</code>, so clearing the history does not reset the budget. The budget is checked before each call: the call that crosses it still completes, and the next one is refused (or warned about, or asked about, depending on the policy). The <code>warn_at</code> notice is given once, and again after a new <code>set_budget()</code>.</p>
+<p>A <code>LeadAgent</code> takes a <code>budget</code> too. It covers the lead’s own calls (planning, matching agents to tasks, judging), while each registered agent keeps its own.</p>
 </section>
 </section>
 <section id="generate-and-execute-r-code-from-natural-language" class="level2">

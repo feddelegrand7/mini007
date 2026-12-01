@@ -897,7 +897,9 @@ result
    - `to`: successor station (receives merged results)
    - `merge_fn`: function to combine results from all parallel stations
 
-3. **Execution**  All parallel stations run concurrently in separate daemons
+3. **Execution**  All parallel stations run concurrently in separate daemons. Each daemon works on a copy of the station's agents; when it finishes, their conversation, cost and traces are copied back to your agents, so budgets keep counting across parallel runs. This also covers agents used inside a function handler, a `LeadAgent` or a wrapped `Workflow`. If a station fails, the workflow fails with the error of every failed station (class `mini007_parallel_error`).
 
 4. **Visualization** `$visualize()` shows parallel routes in **red with ∥ symbol** to distinguish from sequential routes
+
+5. **Shared daemons** The daemons belong to the R session: every `Workflow` and `LeadAgent` shares the same pool, and the last `$set_daemons()` call sets its size.
 

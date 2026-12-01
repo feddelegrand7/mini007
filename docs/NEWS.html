@@ -371,6 +371,19 @@ ul.task-list li input[type="checkbox"] {
 
 <section id="mini007-development-version" class="level1">
 <h1>mini007 (development version)</h1>
+<section id="fixes-to-costs-budgets-and-parallel-runs" class="level4">
+<h4 class="anchored" data-anchor-id="fixes-to-costs-budgets-and-parallel-runs">Fixes to costs, budgets and parallel runs</h4>
+<ul>
+<li>An agent’s cost no longer drops when its history is edited: <code>reset_conversation_history()</code>, <code>keep_last_n_messages()</code>, <code>clear_and_summarise_messages()</code> or assigning <code>$messages</code> used to erase what was spent (letting an agent run past its budget), or turn the cost into <code>NA</code> (which switched the budget off). <code>$cost</code> and <code>get_usage_stats()</code> now count everything spent.</li>
+<li><code>$cost</code> keeps six decimals instead of four, so the cost of cheap calls is no longer shown as 0. <code>get_usage_stats()</code> reads the current cost instead of the last one stored.</li>
+<li>The <code>warn_at</code> notice is given once per budget, as documented, instead of before every call.</li>
+<li><code>Agent$new()</code> checks that <code>budget</code> is a single non-negative number.</li>
+<li><code>LeadAgent$new()</code> takes a <code>budget</code>, and a <code>LeadAgent</code> now tracks the cost of its own calls (planning, matching, judging, synthesising) and enforces its budget on them. Its <code>$cost</code> used to stay <code>NA</code>.</li>
+<li>Parallel runs (<code>Workflow</code> parallel groups, <code>LeadAgent$broadcast(parallel =   TRUE)</code>): each daemon works on a copy of the agents, and their conversation, cost and traces are now copied back, so budgets keep counting across parallel runs. This covers agents used through a function handler, a <code>LeadAgent</code>, a <code>RouterAgent</code> or a wrapped <code>Workflow</code> too. Prices set with <code>set_prices()</code> now also apply in the daemons.</li>
+<li>A failing parallel station or agent now fails the run with an error of class <code>mini007_parallel_error</code> listing each failure; its error message used to be passed on as if it were the station’s output.</li>
+<li>mirai daemons are shared by the whole R session. Calling <code>$set_daemons()</code> on a second <code>Workflow</code> or <code>LeadAgent</code> (or building a second parallel workflow with <code>ArchitectAgent</code>) no longer fails with “daemons already set”: it resizes the shared pool.</li>
+</ul>
+</section>
 <section id="designing-workflows" class="level4">
 <h4 class="anchored" data-anchor-id="designing-workflows">Designing workflows</h4>
 <ul>

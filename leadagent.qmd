@@ -173,6 +173,8 @@ lead_agent$broadcast(
 )
 ```
 
+Each worker runs a copy of its agent; once it answers, the agent's conversation and cost are copied back, and if any agent fails, `broadcast()` fails with its error. The workers are shared by the whole R session, with every `Workflow` and `LeadAgent`.
+
 Call `set_daemons(0)` to shut the workers down when you are done:
 
 ```{r}

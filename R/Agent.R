@@ -68,9 +68,10 @@ Agent <- R6::R6Class(
 
       self$agent_id <- uuid::UUIDgenerate()
 
-      checkmate::assert_numeric(budget)
+      checkmate::assert_number(budget, lower = 0, na.ok = TRUE)
 
-      self$budget <- budget
+      self$budget <- as.numeric(budget)
+      self$budget_warned <- FALSE
 
       self$budget_policy <- list(
         on_exceed = "abort",
@@ -142,11 +143,7 @@ Agent <- R6::R6Class(
 
       response <- private$.safe_chat(prompt)
 
-      cost <- llm_cost(self$llm_object)
-
-      if (!is.na(cost)) {
-        self$cost <- as.numeric(round(cost, 4))
-      }
+      private$.update_cost()
 
       private$.set_messages_from_turns()
 
@@ -217,8 +214,7 @@ Agent <- R6::R6Class(
       completed <- FALSE
       on.exit({
         sync <- function() {
-          cost <- llm_cost(self$llm_object)
-          if (!is.na(cost)) self$cost <- as.numeric(round(cost, 4))
+          private$.update_cost()
           private$.set_messages_from_turns()
         }
         if (completed) sync() else try(sync(), silent = TRUE)
@@ -406,6 +402,7 @@ Agent <- R6::R6Class(
       checkmate::assert_number(amount_in_usd, lower = 0)
 
       self$budget <- amount_in_usd
+      self$budget_warned <- FALSE
 
       cli::cli_alert_success(glue::glue("Budget successfully set to {amount_in_usd}$"))
       cli::cli_alert_info(glue::glue("Budget policy: on_exceed='{self$budget_policy$on_exceed}', warn_at={self$budget_policy$warn_at}"))
@@ -701,7 +698,7 @@ Agent <- R6::R6Class(
     #' }
     get_usage_stats = function() {
 
-      current_cost <- self$cost
+      current_cost <- private$.update_cost()
 
       budget_remaining <- NA
 
@@ -710,9 +707,9 @@ Agent <- R6::R6Class(
       }
 
       llm_costs <- list(
-        estimated_cost = current_cost,
-        budget = round(self$budget, 4),
-        budget_remaining = round(budget_remaining, 4)
+        estimated_cost = if (is.na(current_cost)) NA_real_ else round(current_cost, 6),
+        budget = round(self$budget, 6),
+        budget_remaining = round(budget_remaining, 6)
       )
 
       llm_costs
@@ -1343,9 +1340,12 @@ Agent <- R6::R6Class(
     budget = NULL,
     #'@field budget_policy A list controlling budget behavior: on_exceed and warn_at.
     budget_policy = NULL,
-    #'@field budget_warned Internal flag indicating whether warn_at notice was emitted.
+    #'@field budget_warned Whether the `warn_at` notice was already given for
+    #'  the current budget. It is given once, and again after \code{$set_budget()}.
     budget_warned = NULL,
-    #'@field cost The current cost of the agent
+    #'@field cost The agent's total cost in USD so far, including what was
+    #'  spent on messages later removed from its history. `NA` when the model's
+    #'  price is unknown.
     cost = NULL,
     #'@field tools A list of registered tools available to the agent
     tools = list(),
@@ -1397,6 +1397,28 @@ Agent <- R6::R6Class(
     .sync_flag = TRUE,
     .memory_k = 3L,
     .unknown_cost_warned = FALSE,
+    # What was spent on turns that were later removed or rebuilt (history
+    # trimmed, reset, summarised or replaced): ellmer's own cost only covers
+    # the turns it currently holds.
+    .cost_offset = 0,
+
+    # Total spent so far: the current turns plus the removed ones.
+    .total_cost = function() {
+      cost <- llm_cost(self$llm_object)
+      if (is.na(cost)) {
+        # Right after the history is rebuilt, no turn records a cost yet:
+        # what was spent is all in the offset.
+        if (private$.cost_offset > 0) return(private$.cost_offset)
+        return(NA_real_)
+      }
+      cost + private$.cost_offset
+    },
+
+    .update_cost = function() {
+      cost <- private$.total_cost()
+      if (!is.na(cost)) self$cost <- round(as.numeric(cost), 6)
+      invisible(cost)
+    },
 
     # Clones keep the same Memory on purpose: they learn into, and read from,
     # the same store (and the same file) as the original.
@@ -1537,10 +1559,7 @@ Agent <- R6::R6Class(
     .stream_chat = function(prompt, on_event) {
       completed <- FALSE
       sync_state <- function() {
-        cost <- llm_cost(self$llm_object)
-        if (!is.na(cost)) {
-          self$cost <- as.numeric(round(cost, 4))
-        }
+        private$.update_cost()
         private$.set_messages_from_turns()
       }
       on.exit({
@@ -1803,7 +1822,13 @@ Agent <- R6::R6Class(
         turns <- append(turns, list(turn))
       }
 
+      cost_before <- llm_cost(self$llm_object)
       self$llm_object$set_turns(turns)
+      cost_after <- llm_cost(self$llm_object)
+      if (!is.na(cost_before)) {
+        private$.cost_offset <- private$.cost_offset + cost_before -
+          (if (is.na(cost_after)) 0 else cost_after)
+      }
 
     },
 
@@ -1824,7 +1849,7 @@ Agent <- R6::R6Class(
 
     .check_budget = function() {
 
-      current_cost <- llm_cost(self$llm_object)
+      current_cost <- private$.update_cost()
 
       # ellmer has no price for this model: the budget cannot be enforced.
       if (is.na(current_cost)) {
@@ -1843,11 +1868,12 @@ Agent <- R6::R6Class(
 
       budget_exceeded <- current_cost > self$budget
 
-      if (ratio >= warn_at && !budget_exceeded) {
+      if (ratio >= warn_at && !budget_exceeded && !isTRUE(self$budget_warned)) {
+        self$budget_warned <- TRUE
         cli::cli_alert_warning(
           glue::glue(
-            "{self$name} budget nearing limit: Cost {format(round(current_cost, 4), scientific = FALSE)} / . ",
-            "Budget {format(round(self$budget, 4), scientific = FALSE)} ({round(ratio * 100, 1)}%)"
+            "{self$name} budget nearing limit: cost {format(round(current_cost, 6), scientific = FALSE)} of ",
+            "budget {format(round(self$budget, 6), scientific = FALSE)} ({round(ratio * 100, 1)}%)"
           ))
       }
 
@@ -1859,20 +1885,20 @@ Agent <- R6::R6Class(
 
       if (policy == "warn") {
         cli::cli_alert_warning(glue::glue(
-          "{self$name} exceeded budget: Cost {format(round(current_cost,4), scientific = FALSE)} > ",
-          "Budget {format(round(self$budget,4), scientific = FALSE)}. Proceeding per policy 'warn'."
+          "{self$name} exceeded budget: Cost {format(round(current_cost, 6), scientific = FALSE)} > ",
+          "Budget {format(round(self$budget, 6), scientific = FALSE)}. Proceeding per policy 'warn'."
         ))
       }
 
       if (policy == "ask") {
         user_input <- readline(prompt = glue::glue(
-          "Budget exceeded (Cost {format(round(current_cost,4), scientific = FALSE)} > Budget {format(round(self$budget,4), scientific = FALSE)}). ",
+          "Budget exceeded (Cost {format(round(current_cost, 6), scientific = FALSE)} > Budget {format(round(self$budget, 6), scientific = FALSE)}). ",
           "Continue? [y/N]: "
         ))
         if (tolower(user_input) != "y") {
           cli::cli_abort(glue::glue(
             "{self$name} agent cancelled due to budget exceedance. ",
-            "Cost: {format(round(current_cost,4), scientific = FALSE)}, Budget: {format(round(self$budget,4), scientific = FALSE)}"
+            "Cost: {format(round(current_cost, 6), scientific = FALSE)}, Budget: {format(round(self$budget, 6), scientific = FALSE)}"
           ))
           return(invisible(NULL))
         }
@@ -1881,7 +1907,7 @@ Agent <- R6::R6Class(
       if (policy == "abort") {
         cli::cli_abort(glue::glue(
           "{self$name} agent has exceeded its budget. ",
-          "Cost: {format(round(current_cost, 4), scientific = FALSE)}, Budget: {format(round(self$budget, 4), scientific = FALSE)}"
+          "Cost: {format(round(current_cost, 6), scientific = FALSE)}, Budget: {format(round(self$budget, 6), scientific = FALSE)}"
         ))
       }
     },

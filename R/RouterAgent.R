@@ -195,8 +195,7 @@ RouterAgent <- R6::R6Class(
 
       decision <- private$.classify(prompt)
 
-      cost <- llm_cost(self$llm_object)
-      if (!is.na(cost)) self$cost <- as.numeric(round(cost, 4))
+      private$.update_cost()
       private$.set_messages_from_turns()
 
       used_fallback <- identical(decision$route, "none")

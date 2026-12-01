@@ -517,29 +517,29 @@ Type a number, or write your own answer. Type done to stop the questions.
 <pre><code>Q: What should the workflow do? 
 A: Write a visitor's guide for any Algerian heritage site. 
 
-Q: Could you provide an example prompt that a user might input to the workflow, so I understand how they will request the visitor's guide? 
+Q: Could you give an example of the kind of prompt that will be given to the workflow, for example, a specific Algerian heritage site or a type of guide? 
 A: A heritage site's name, such as 'The Casbah of Algiers' or 'Timgad'. 
 
-Q: What output format and length do you expect for the visitor's guides? For example, a short summary, a detailed article, bullet points, or something else? 
+Q: What should the output format of the visitor's guide be? For example, plain text, markdown, or a structured format like JSON? 
 A: A heritage site's name, such as 'The Casbah of Algiers' or 'Timgad'. 
 
-Q: What output format and length do you expect for the visitor's guides? For example: short summary, detailed article, bullet points, or other? 
-A: A heritage site's name, such as 'The Casbah of Algiers' or 'Timgad'. 
-
-Q: To clarify, would you like the guide to be a short summary, a detailed article, or bullet points? Or do you want to specify another format? 
+Q: What language should the visitor's guide be written in? 
 A: Markdown, about 250 words, in English, with a short history and visiting tips. 
 
-Q: Which of the following matters most for your workflow: low cost, high reliability, high speed, or a balanced approach? 
+Q: Which matters most to you for this workflow: low cost, reliability, speed, or a balance? 
 A: A balance between cost and quality. 
 
-Q: Which model do you prefer the agents to use? Options are gpt-4.1-mini (cheaper, faster) or gpt-4.1 (stronger, costlier), or a mix? 
-A: A balance between cost and quality. 
-
-Q: How many agents do you want in the workflow? Do you prefer a simple single-agent solution or a multi-agent pipeline? 
+Q: Would you like to use only the available models, or would you want me to propose new tools or scripts in R to assist the agents? 
 A: Let you decide. 
 
-Q: Do you want any review or validation step before finalizing each visitor's guide? And can some steps run in parallel? 
-A: Yes, add a fact-checking step. </code></pre>
+Q: Do you want the workflow to include any review or validation steps to check the accuracy or quality of the guide before output? 
+A: Markdown, about 250 words, in English, with a short history and visiting tips. 
+
+Q: Can some steps in the workflow run in parallel to speed up the process, or should they run sequentially? 
+A: Yes, run steps in parallel where possible. 
+
+Q: How many agents would you prefer in the workflow? You can specify a number or leave it for me to decide the optimal number. 
+A: Let you decide. </code></pre>
 </div>
 </div>
 </section>
@@ -550,38 +550,37 @@ A: Yes, add a fact-checking step. </code></pre>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>blueprint <span class="ot">&lt;-</span> architect<span class="sc">$</span><span class="fu">draft_blueprint</span>()</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>blueprint</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>── Blueprint: visitor_guide_algerian_heritage_site ─────────────────────────────
-This workflow generates a balanced-cost, balanced-quality visitor's guide in
-Markdown format for any Algerian heritage site named by the user. It includes
-research, fact-checking, and final synthesis steps.
+<pre><code>── Blueprint: algerian_heritage_guide_writer ───────────────────────────────────
+Generates a 250-word visitor's guide in English in markdown format for any
+given Algerian heritage site, including a short history and visiting tips,
+balancing cost and quality.
 Priority: balanced
-Design: A three-agent pipeline balances cost and quality by using the cheaper
-gpt-4.1-mini for initial research, and the stronger gpt-4.1 for critical
-fact-checking and final synthesis, ensuring accuracy and well-structured
-output. Fact-checking is an intermediate step to avoid critical errors, and
-all agents receive the user's site name and upstream results. All steps run
-sequentially to ensure coherent output and validation.
+Design: The workflow uses three agents running in parallel to separately
+generate the short history and visiting tips sections using the economical
+gpt-4.1-mini, while a final synthesis agent combines these outputs into a
+polished markdown guide using the higher quality gpt-4.1 model. This design
+balances cost, speed via parallelism, and quality with a review embedded
+implicitly in synthesis.
 
-══ Stage 1 ═══════════════════
-research_agent [gpt-4.1-mini, medium effort]
-  Draft the initial visitor's guide in Markdown, including short history and
-  visiting tips, about 250 words, for the specified Algerian heritage site.
-  Why: Use the cheaper gpt-4.1-mini model with medium effort for an efficient
-  initial draft based on general knowledge.
+══ Stage 1 (parallel) ════════
+history_writer [gpt-4.1-mini, medium effort]
+  Write a short history of the given Algerian heritage site in approximately
+  125 English words.
+  Why: Use the cheaper model with medium effort for a straightforward
+  drafting task based on internal knowledge.
+visiting_tips_writer [gpt-4.1-mini, medium effort]
+  Write visiting tips for the specified Algerian heritage site in about 125
+  English words in English.
+  Why: Similarly, a cost-effective model with medium effort suits well here
+  for generating reliable tips from internal knowledge.
 
 ══ Stage 2 ═══════════════════
-fact_check_agent [gpt-4.1, high effort, uses research_agent]
-  Fact-check and improve the initial visitor's guide draft for factual
-  accuracy and consistency.
-  Why: Fact-checking requires strong reasoning, so use high-effort gpt-4.1
-  for reliability.
-
-══ Stage 3 ═══════════════════
-final_synthesis_agent [gpt-4.1, high effort, uses fact_check_agent]
-  Polish and finalize the visitor's guide into a clear, coherent, balanced
-  markdown document about 250 words in English.
-  Why: Final synthesis benefits from strong model and high effort to produce
-  polished output ready for the user.</code></pre>
+guide_synthesizer [gpt-4.1, high effort, uses history_writer,
+visiting_tips_writer]
+  Combine the short history and visiting tips into a finished visitor guide
+  in markdown format, about 250 words in English.
+  Why: Use the stronger model at high effort to ensure coherent, polished
+  synthesis as final deliverable.</code></pre>
 </div>
 </div>
 <p>You can ask for changes in plain words with <code>$revise()</code>:</p>
@@ -591,36 +590,37 @@ final_synthesis_agent [gpt-4.1, high effort, uses fact_check_agent]
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>blueprint</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>── Blueprint: visitor_guide_algerian_heritage_site ─────────────────────────────
-This workflow generates a balanced-cost, balanced-quality visitor's guide in
-Markdown format for any Algerian heritage site named by the user. It includes
-research, fact-checking, and final synthesis steps.
+<pre><code>── Blueprint: algerian_heritage_guide_writer ───────────────────────────────────
+Generates a 250-word visitor's guide in English in markdown format for any
+given Algerian heritage site, including a short history and visiting tips,
+balancing cost and quality.
 Priority: balanced
-Design: Following the user's feedback, the first two agents use the cheaper
-gpt-4.1-mini at low effort to keep costs down for drafting and fact-checking,
-while the final synthesis agent uses the stronger gpt-4.1 at high effort to
-ensure a polished, reliable final document. This maintains quality where it
-matters most while balancing cost.
+Design: The workflow uses two parallel agents with low effort on the
+gpt-4.1-mini model to draft the short history and visiting tips sections,
+keeping costs low on simpler generation steps. A final synthesis agent uses
+the stronger gpt-4.1 model with high effort to combine and polish these
+drafts into a coherent, well-structured markdown visitor guide. This balances
+cost and quality while allowing parallel execution for speed.
 
-══ Stage 1 ═══════════════════
-research_agent [gpt-4.1-mini, low effort]
-  Draft the initial visitor's guide in Markdown, including short history and
-  visiting tips, about 250 words, for the specified Algerian heritage site.
-  Why: Use gpt-4.1-mini with low effort for efficient initial drafting.
+══ Stage 1 (parallel) ════════
+history_writer [gpt-4.1-mini, low effort]
+  Write a short history of the given Algerian heritage site in approximately
+  125 English words.
+  Why: Use the cheaper model with low effort for straightforward drafting
+  from internal knowledge, as per user feedback.
+visiting_tips_writer [gpt-4.1-mini, low effort]
+  Write visiting tips for the specified Algerian heritage site in about 125
+  English words in English.
+  Why: Use the cheaper model with low effort for generating visiting tips
+  from internal knowledge, as per user feedback.
 
 ══ Stage 2 ═══════════════════
-fact_check_agent [gpt-4.1-mini, low effort, uses research_agent]
-  Fact-check and improve the initial visitor's guide draft for factual
-  accuracy and consistency.
-  Why: Use gpt-4.1-mini with low effort to keep fact-checking cost effective
-  while providing basic validation.
-
-══ Stage 3 ═══════════════════
-final_synthesis_agent [gpt-4.1, high effort, uses fact_check_agent]
-  Polish and finalize the visitor's guide into a clear, coherent, balanced
-  markdown document about 250 words in English.
-  Why: Use gpt-4.1 with high effort to generate a polished and reliable final
-  output suitable for the user.</code></pre>
+guide_synthesizer [gpt-4.1, high effort, uses history_writer,
+visiting_tips_writer]
+  Combine the short history and visiting tips into a finished visitor guide
+  in markdown format, about 250 words in English.
+  Why: Use the stronger model at high effort to ensure coherent, polished
+  synthesis as the final deliverable.</code></pre>
 </div>
 </div>
 <p>The blueprint is a list, so you can also read it in code:</p>
@@ -628,17 +628,14 @@ final_synthesis_agent [gpt-4.1, high effort, uses fact_check_agent]
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>blueprint<span class="sc">$</span>stages</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[[1]]
-[1] "research_agent"
+[1] "history_writer"       "visiting_tips_writer"
 
 [[2]]
-[1] "fact_check_agent"
-
-[[3]]
-[1] "final_synthesis_agent"</code></pre>
+[1] "guide_synthesizer"</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>blueprint<span class="sc">$</span>agents[[<span class="dv">1</span>]]<span class="sc">$</span>instruction</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "You are a research assistant tasked with gathering information about a given Algerian heritage site. Using your knowledge and reasoning, produce a concise markdown document of about 250 words including a short history and visiting tips for the heritage site. Focus on drafting a first version, summarizing relevant and accurate details. Your output should be in English and formatted in Markdown."</code></pre>
+<pre><code>[1] "You are a knowledge agent specialized in Algerian heritage. Your task is to write a concise, factual short history of the specified Algerian heritage site based on your internal knowledge, suitable for a visitor's guide. Your output should be 120-130 English words in plain text."</code></pre>
 </div>
 </div>
 </section>
@@ -649,50 +646,47 @@ final_synthesis_agent [gpt-4.1, high effort, uses fact_check_agent]
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>wf <span class="ot">&lt;-</span> architect<span class="sc">$</span><span class="fu">build</span>()</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(architect<span class="sc">$</span>built_agents)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "research_agent"        "fact_check_agent"      "final_synthesis_agent"</code></pre>
+<pre><code>[1] "history_writer"       "visiting_tips_writer" "guide_synthesizer"   </code></pre>
 </div>
 </div>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">visualize</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div class="grViz html-widget html-fill-item" id="htmlwidget-5baaaf07a8798d947940" style="width:100%;height:464px;"></div>
-<script type="application/json" data-for="htmlwidget-5baaaf07a8798d947940">{"x":{"diagram":"digraph workflow {\n  graph [rankdir=TB, label=\"visitor_guide_algerian_heritage_site\", labelloc=t, fontsize=18, fontname=\"Helvetica\"]\n  node [fontname=\"Helvetica\", fontsize=12]\n  edge [fontname=\"Helvetica\", fontsize=10]\n  \"intake\" [label=\"intake\\n[Receives the request]\", shape=box, style=\"filled,rounded\", fillcolor=\"#AED6F1\"]\n  \"research_agent\" [label=\"research_agent\\n[Draft the initial visitor\"s guide in Markdown, including short history and visiting tips, about 250 words, for the specified Algerian heritage site.]\", shape=box, style=\"filled,rounded\", fillcolor=\"#AED6F1\"]\n  \"fact_check_agent\" [label=\"fact_check_agent\\n[Fact-check and improve the initial visitor\"s guide draft for factual accuracy and consistency.]\", shape=box, style=\"filled,rounded\", fillcolor=\"#AED6F1\"]\n  \"final_synthesis_agent\" [label=\"final_synthesis_agent\\n[Polish and finalize the visitor\"s guide into a clear, coherent, balanced markdown document about 250 words in English.]\", shape=box, style=\"filled,rounded\", fillcolor=\"#AED6F1\"]\n  \"START\" [label=\"START\", shape=circle, style=filled, fillcolor=\"#82E0AA\", width=0.5]\n  \"START\" -> \"intake\"\n  \"intake\" -> \"research_agent\"\n  \"research_agent\" -> \"fact_check_agent\"\n  \"fact_check_agent\" -> \"final_synthesis_agent\"\n}","config":{"engine":"dot","options":null}},"evals":[],"jsHooks":[]}</script>
+<div class="grViz html-widget html-fill-item" id="htmlwidget-d77403e16a1a964e3798" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-d77403e16a1a964e3798">{"x":{"diagram":"digraph workflow {\n  graph [rankdir=TB, label=\"algerian_heritage_guide_writer\", labelloc=t, fontsize=18, fontname=\"Helvetica\"]\n  node [fontname=\"Helvetica\", fontsize=12]\n  edge [fontname=\"Helvetica\", fontsize=10]\n  \"intake\" [label=\"intake\\n[Receives the request]\", shape=box, style=\"filled,rounded\", fillcolor=\"#AED6F1\"]\n  \"history_writer\" [label=\"history_writer\\n[Write a short history of the given Algerian heritage site in approximately 125 English words.]\", shape=box, style=\"filled,rounded\", fillcolor=\"#AED6F1\"]\n  \"visiting_tips_writer\" [label=\"visiting_tips_writer\\n[Write visiting tips for the specified Algerian heritage site in about 125 English words in English.]\", shape=box, style=\"filled,rounded\", fillcolor=\"#AED6F1\"]\n  \"fork_1\" [label=\"fork_1\\n[Starts the parallel stage]\", shape=box, style=\"filled,rounded\", fillcolor=\"#AED6F1\"]\n  \"join_1\" [label=\"join_1\\n[Gathers the parallel results]\", shape=box, style=\"filled,rounded\", fillcolor=\"#AED6F1\"]\n  \"guide_synthesizer\" [label=\"guide_synthesizer\\n[Combine the short history and visiting tips into a finished visitor guide in markdown format, about 250 words in English.]\", shape=box, style=\"filled,rounded\", fillcolor=\"#AED6F1\"]\n  \"START\" [label=\"START\", shape=circle, style=filled, fillcolor=\"#82E0AA\", width=0.5]\n  \"START\" -> \"intake\"\n  \"intake\" -> \"fork_1\"\n  \"join_1\" -> \"guide_synthesizer\"  \"fork_1\" -> \"history_writer\" [color=\"#FF6B6B\", penwidth=2, label=\"∥\"]\n  \"fork_1\" -> \"visiting_tips_writer\" [color=\"#FF6B6B\", penwidth=2, label=\"∥\"]\n  \"history_writer\" -> \"join_1\" [color=\"#FF6B6B\", penwidth=2]\n  \"visiting_tips_writer\" -> \"join_1\" [color=\"#FF6B6B\", penwidth=2]\n}","config":{"engine":"dot","options":null}},"evals":[],"jsHooks":[]}</script>
 </div>
 </div>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>guide <span class="ot">&lt;-</span> wf<span class="sc">$</span><span class="fu">run</span>(<span class="st">"The Casbah of Algiers"</span>)</span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(guide)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>```markdown
-# Visitor’s Guide to the Casbah of Algiers
+<pre><code># Visitor's Guide: The Casbah of Algiers
 
-Discover the Casbah of Algiers, a UNESCO World Heritage site and the vibrant heart of Algeria’s capital. Founded in the early 17th century during the Ottoman era, the Casbah is famed for its labyrinthine alleys, whitewashed houses (or "dars"), and distinct architectural elements reflecting Berber, Arab, and Ottoman influences. This historic medina was a central stage during Algeria’s struggle for independence in the 20th century, symbolizing resistance and resilience. Today, it remains a lively, inhabited quarter with centuries of history woven into its stones.
+## History
 
-## Practical Tips for Visitors
+The Casbah of Algiers is a remarkable historic medina located in the heart of Algeria’s capital. Its origins trace back to the 10th century during the Zirid dynasty. In the 16th century, under Ottoman rule, the Casbah flourished as both a military fortress and a residential hub. Its iconic white Ottoman-style houses, winding alleys, and significant mosques, such as the Ketchaoua Mosque, define its unique character. The Casbah played a pivotal role as a center of resistance during the Algerian War of Independence, cementing its status as a symbol of Algerian identity and resilience. Today, the Casbah is recognized as a UNESCO World Heritage Site, celebrated for its rich architectural heritage and historical legacy.
 
-- **Best Time to Visit:** Spring (April–June) and autumn (September–November) feature pleasant weather for walking.
-- **Navigation:** The Casbah’s steep and narrow streets are best explored on foot. Wear sturdy, comfortable shoes.
-- **Guided Tours:** Consider joining a guided tour to gain deeper insights into the site’s architecture and history.
-- **Safety:** Stay aware of your surroundings and avoid venturing down isolated alleys, especially after sundown.
-- **Cultural Respect:** The Casbah is a living neighborhood. Always engage respectfully with residents and seek permission before photographing locals.
-- **Don’t Miss:** Admire the intricate structures of Ketchaoua Mosque and the nearby National Museum of Antiquities and Islamic Art for broader cultural context.
+## Visiting Tips
 
-### Final Thoughts
+- **Best Time to Visit:** Plan your trip in spring (April–June) or autumn (September–October) for comfortable weather and smaller crowds.
+- **Footwear and Accessibility:** Wear sturdy walking shoes, as the Casbah features steep, narrow alleys and uneven steps. Be aware the area may be challenging for those with mobility issues.
+- **Cultural Insights:** Guided tours are highly recommended to navigate the labyrinthine streets and gain insight into the Casbah’s history. Modest attire is advised, and always ask permission before photographing locals.
+- **Local Experience:** Explore nearby markets for authentic Algerian crafts and cuisine. Visit earlier in the day to avoid heat and enjoy a quieter atmosphere.
+- **Practical Advice:** Bring water and cash for small purchases, as shops may not accept cards.
 
-A journey through the Casbah offers more than a walk through history—it’s an immersion in Algiers’ enduring spirit and cultural legacy. Whether you’re a history buff or a curious traveler, the Casbah’s stories await around every corner.
-```</code></pre>
+A visit to the Casbah of Algiers promises a rich immersion into Algeria’s vibrant history and culture.</code></pre>
 </div>
 </div>
-<p>The architect’s own cost covers the interview and the design. Each agent keeps its own cost, except the agents of a parallel stage: they ran in background processes, so their cost and history stayed there and show as <code>NA</code>:</p>
+<p>The architect’s own cost covers the interview and the design. Each agent keeps its own cost, including the agents of a parallel stage, whose cost and history are copied back from the background processes they ran in:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>architect<span class="sc">$</span>cost</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.0077</code></pre>
+<pre><code>[1] 0.007652</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(architect<span class="sc">$</span>built_agents, <span class="cf">function</span>(agent) agent<span class="sc">$</span>cost)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>       research_agent      fact_check_agent final_synthesis_agent 
-               0.0006                0.0009                0.0039 </code></pre>
+<pre><code>      history_writer visiting_tips_writer    guide_synthesizer 
+            0.000311             0.000299             0.003840 </code></pre>
 </div>
 </div>
 <p>A workflow with a parallel stage starts background workers, one per agent of its widest stage. Shut them down when you are done:</p>
@@ -766,96 +760,151 @@ A journey through the Casbah offers more than a walk through history—it’s an
 <span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">parallel =</span> <span class="cn">FALSE</span></span>
 <span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>── Blueprint: algerian_city_weather_recommendation ─────────────────────────────
-This workflow recommends which Algerian city to visit this weekend, given a
-set of options, based on real weather forecasts from the Open-Meteo API. It
-outputs a short recommendation under 150 words with forecasts per city.
-Priority: cost
-Design: To keep costs low, the workflow uses two specialized, low-effort
-agents with gpt-4.1-mini. The first agent fetches city coordinates and
-weather data in parallel using the available and a new Open-Meteo tool. The
-second agent synthesizes the results and outputs the final recommendation for
-the user. This division minimizes LLM calls and uses the cheapest model
-available while running data fetches in parallel for efficiency.
+<pre><code>── Blueprint: algerian_city_weekend_recommendation ─────────────────────────────
+This workflow recommends which Algerian city to visit this weekend from a
+user-supplied list, using live weather forecasts. It delivers a concise
+English summary under 150 words, including the forecast for each city.
+Priority: balanced
+Design: For balance between speed, cost, and reliability, the workflow uses
+three agents: one to get each city's coordinates, one to fetch weather
+forecasts in parallel with the coordinates, and one to synthesize a
+natural-language recommendation. Parallelizing data fetching steps increases
+speed, while offloading reasoning and synthesis to gpt-4.1 ensures clear,
+focused recommendations. A single-pass answer is sufficient given the
+simplicity, but uses reliable weather data and reasoning for quality output.
 
 ══ Stage 1 ═══════════════════
-weather_fetcher [gpt-4.1-mini, low effort]
-  For each proposed city, fetch its coordinates and retrieve the weather
-  forecast for this weekend.
-  Tools: city_coordinates, get_open_meteo_forecast
-  Why: This agent only performs straightforward lookups; gpt-4.1-mini with
-  low effort keeps cost minimal.
+coordinates_fetcher [gpt-4.1-mini, low effort]
+  For the given cities, obtain latitude and longitude for each using the
+  city_coordinates tool.
+  Tools: city_coordinates
+  Why: Fetching coordinates is a standard, structured lookup; gpt-4.1-mini is
+  sufficient and low effort keeps cost and latency down.
 
 ══ Stage 2 ═══════════════════
-city_recommendation_writer [gpt-4.1-mini, low effort, uses weather_fetcher]
-  Analyze the weather forecasts and recommend the best city to visit,
-  including a brief forecast for each.
-  Why: This is a simple synthesis and explanation task that does not require
-  advanced reasoning; gpt-4.1-mini suffices at low cost.
+forecast_fetcher [gpt-4.1-mini, low effort, uses coordinates_fetcher]
+  Fetch this weekend's weather forecasts for each city using their
+  coordinates and the Open-Meteo API.
+  Tools: get_open_meteo_forecast
+  Why: Fetching forecasts from Open-Meteo is straightforward and mostly data
+  handling; gpt-4.1-mini suffices.
+
+══ Stage 3 ═══════════════════
+recommendation_writer [gpt-4.1, medium effort, uses forecast_fetcher]
+  Draft a recommendation (under 150 words) with brief weather forecasts for
+  each city and recommend the best option for a weekend visit.
+  Why: Synthesizing a weather-based recommendation from multiple forecasts
+  with context and user intent requires gpt-4.1 with medium effort.
 
 ══ New tools to create ═══════
-get_open_meteo_forecast: Fetches the weather forecast for a given latitude
-and longitude for the upcoming weekend from the Open-Meteo API.
-  Arguments: lat (numeric, latitude), lon (numeric, longitude)
-  Returns: A text summary of the weather forecast for the specified location
-  for the upcoming weekend, including temperature and precipitation.
+get_open_meteo_forecast: Queries the Open-Meteo API to fetch the daily
+weather forecast for a given latitude and longitude for the upcoming weekend
+(Saturday and Sunday).
+  Arguments: latitude (numeric): Latitude of the city; longitude (numeric):
+  Longitude of the city.
+  Returns: A list containing date, weather summary (e.g., sunny, cloudy,
+  rainy), minimum and maximum temperature for each day (Saturday, Sunday).
 
 ── Tool: get_open_meteo_forecast ───────────────────────────────────────────────
-get_open_meteo_forecast &lt;- function(lat, lon) {
+get_open_meteo_forecast &lt;- function(latitude, longitude) {
   # Validate input
-  if (missing(lat) || missing(lon) || !is.numeric(lat) || !is.numeric(lon)) {
-    return("Error: lat and lon must be numeric arguments.")
+  if (is.null(latitude) || is.null(longitude) || !is.numeric(latitude) || !is.numeric(longitude)) {
+    return("Invalid latitude or longitude.")
   }
 
-  # Compute the upcoming Saturday and Sunday dates (UTC)
-  today &lt;- as.Date(Sys.time(), tz = "UTC")
-  weekday &lt;- as.integer(format(today, "%u")) # 1 = Monday, 7 = Sunday
-  saturday &lt;- today + (6 - weekday)
-  sunday &lt;- today + (7 - weekday)
+  # Get today's and next 6 days' dates
+  today &lt;- Sys.Date()
+  dates_next_week &lt;- seq(today, by = "day", length.out = 7)
+  # Find next Saturday and Sunday
+  wkdays &lt;- weekdays(dates_next_week)
+  sat_index &lt;- which(wkdays == "Saturday")[1]
+  sun_index &lt;- which(wkdays == "Sunday")[1]
+  if (is.na(sat_index) || is.na(sun_index)) {
+    return("Could not find upcoming weekend dates.")
+  }
+  sat_date &lt;- as.character(dates_next_week[sat_index])
+  sun_date &lt;- as.character(dates_next_week[sun_index])
 
-  # Open-Meteo API settings
-  url &lt;- sprintf(
-    "https://api.open-meteo.com/v1/forecast?latitude=%.6f&amp;longitude=%.6f&amp;daily=temperature_2m_min,temperature_2m_max,precipitation_sum&amp;timezone=auto&amp;start_date=%s&amp;end_date=%s",
-    lat, lon, format(saturday, "%Y-%m-%d"), format(sunday, "%Y-%m-%d")
+  # Fetch weather forecast from Open-Meteo
+  url &lt;- paste0(
+    "https://api.open-meteo.com/v1/forecast?latitude=", latitude,
+    "&amp;longitude=", longitude,
+    "&amp;daily=weathercode,temperature_2m_min,temperature_2m_max",
+    "&amp;timezone=auto"
   )
 
-  resp &lt;- tryCatch(
-    jsonlite::fromJSON(url),
-    error = function(e) NULL
-  )
+  resp &lt;- tryCatch({
+    jsonlite::fromJSON(url)
+  }, error = function(e) {
+    return(NULL)
+  })
   if (is.null(resp) || is.null(resp$daily)) {
-    return("Could not fetch weather data from Open-Meteo API.")
+    return("Failed to fetch data from Open-Meteo API.")
   }
 
-  dates &lt;- resp$daily$time
-  tmin &lt;- resp$daily$temperature_2m_min
-  tmax &lt;- resp$daily$temperature_2m_max
-  precip &lt;- resp$daily$precipitation_sum
+  daily &lt;- resp$daily
 
-  forecast_txt &lt;- ""
-  for (i in seq_along(dates)) {
-    day &lt;- format(as.Date(dates[i]), "%A (%Y-%m-%d)")
-    forecast_txt &lt;- paste0(
-      forecast_txt,
-      sprintf("%s: Min %.0f°C, Max %.0f°C, Precip %.1f mm. ",
-              day, tmin[i], tmax[i], precip[i])
+  # Prepare mapping for weather summary
+  weathercodes &lt;- c(
+    "0" = "Clear sky",
+    "1" = "Mainly clear",
+    "2" = "Partly cloudy",
+    "3" = "Overcast",
+    "45" = "Fog",
+    "48" = "Depositing rime fog",
+    "51" = "Drizzle: Light",
+    "53" = "Drizzle: Moderate",
+    "55" = "Drizzle: Dense",
+    "56" = "Freezing Drizzle: Light",
+    "57" = "Freezing Drizzle: Dense",
+    "61" = "Rain: Slight",
+    "63" = "Rain: Moderate",
+    "65" = "Rain: Heavy",
+    "66" = "Freezing Rain: Light",
+    "67" = "Freezing Rain: Heavy",
+    "71" = "Snow fall: Slight",
+    "73" = "Snow fall: Moderate",
+    "75" = "Snow fall: Heavy",
+    "77" = "Snow grains",
+    "80" = "Rain showers: Slight",
+    "81" = "Rain showers: Moderate",
+    "82" = "Rain showers: Violent",
+    "85" = "Snow showers: Slight",
+    "86" = "Snow showers: Heavy",
+    "95" = "Thunderstorm: Slight/Moderate",
+    "96" = "Thunderstorm with hail: Slight",
+    "99" = "Thunderstorm with hail: Heavy"
+  )
+  # function to lookup weather summaries
+  get_weather_desc &lt;- function(code) {
+    if (is.na(code)) return("Unknown")
+    as.character(weathercodes[as.character(code)])
+  }
+
+  # Gather data for Saturday and Sunday
+  result &lt;- list()
+  for (d in list(list(index = sat_index, date = sat_date), list(index = sun_index, date = sun_date))) {
+    i &lt;- d$index
+    date &lt;- d$date
+    desc &lt;- get_weather_desc(daily$weathercode[i])
+    tmin &lt;- daily$temperature_2m_min[i]
+    tmax &lt;- daily$temperature_2m_max[i]
+    result[[length(result) + 1]] &lt;- list(
+      date = date,
+      weather_summary = ifelse(is.null(desc) || is.na(desc), "Unknown", desc),
+      temperature_min = tmin,
+      temperature_max = tmax
     )
   }
-  forecast_txt &lt;- trimws(forecast_txt)
-
-  out &lt;- sprintf(
-    "Forecast for the upcoming weekend: %s",
-    forecast_txt
-  )
-  out
+  return(result)
 }
 ellmer::tool(
   get_open_meteo_forecast,
   name = 'get_open_meteo_forecast',
-  description = 'Fetches the weather forecast for a given latitude and longitude for the upcoming weekend (Saturday and Sunday) from the Open-Meteo API. Returns a short summary including temperature and precipitation.',
+  description = 'Queries the Open-Meteo API to fetch the daily weather forecast for a given latitude and longitude for the upcoming weekend (Saturday and Sunday).',
   arguments = list(
-    lat = ellmer::type_number('Latitude of the location.'),
-    lon = ellmer::type_number('Longitude of the location.')
+    latitude = ellmer::type_number('Latitude of the city.'),
+    longitude = ellmer::type_number('Longitude of the city.')
   )
 )</code></pre>
 </div>
@@ -864,15 +913,18 @@ ellmer::tool(
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(weather_architect<span class="sc">$</span>built_agents, <span class="cf">function</span>(agent) <span class="fu">class</span>(agent)[[<span class="dv">1</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>           weather_fetcher city_recommendation_writer 
-              "ReActAgent"                    "Agent" </code></pre>
+<pre><code>  coordinates_fetcher      forecast_fetcher recommendation_writer 
+         "ReActAgent"          "ReActAgent"               "Agent" </code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">lapply</span>(weather_architect<span class="sc">$</span>built_agents, <span class="cf">function</span>(agent) <span class="fu">names</span>(agent<span class="sc">$</span>tools))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>$weather_fetcher
-[1] "city_coordinates"        "get_open_meteo_forecast"
+<pre><code>$coordinates_fetcher
+[1] "city_coordinates"
 
-$city_recommendation_writer
+$forecast_fetcher
+[1] "get_open_meteo_forecast"
+
+$recommendation_writer
 NULL</code></pre>
 </div>
 </div>
@@ -880,7 +932,13 @@ NULL</code></pre>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>answer <span class="ot">&lt;-</span> weather_wf<span class="sc">$</span><span class="fu">run</span>(<span class="st">"Where should I go this weekend: Oran, Bejaia or Ghardaia?"</span>)</span>
 <span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(answer)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>This weekend, Bejaia offers the warmest weather (7-19°C Saturday, 5-19°C Sunday) with no precipitation—ideal for outdoor activities. Oran is moderate (6-18°C Saturday, 6-17°C Sunday) and dry, good for a balanced climate. Ghardaia is the coolest (4-15°C Saturday, 4-14°C Sunday) and also dry, perfect if you prefer cooler weather. For the best overall experience, I recommend visiting Bejaia for its pleasant warmth and dry conditions.</code></pre>
+<pre><code>Here’s the weekend weather forecast:
+
+- **Oran:** Foggy both days, with temperatures ranging from 5.9°C–17.6°C (Saturday) and 6.2°C–16.9°C (Sunday).
+- **Bejaia:** Overcast skies both days, with slightly warmer temperatures (6.7°C–18.9°C on Saturday, 5.4°C–18.8°C on Sunday).
+- **Ghardaia:** Clear skies on Saturday (3.8°C–15.4°C) but turning overcast and cooler on Sunday (3.8°C–13.5°C).
+
+**Recommendation:** Bejaia offers the warmest temperatures, though skies will be overcast. Oran is marginally cooler and foggy, which may affect visibility and outdoor plans. Ghardaia gives you clear skies but only on Saturday, and it will be the coolest of the three. For a comfortable weekend with pleasant temperatures, Bejaia is your best bet.</code></pre>
 </div>
 </div>
 <p>The trace of the agent with tools shows each call:</p>
@@ -890,7 +948,7 @@ NULL</code></pre>
 <span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>── Step 1 ──────────────────────────────────────────────────────────────────────
-Think: I need to find the coordinates for the cities Oran, Bejaia, and Ghardaia first, then I will get the weekend weather forecast for each city.
+Think: I need to find the latitude and longitude for Oran, Bejaia, and Ghardaia to provide geographic context for your weekend destination choice. I will loo...
 Act: city_coordinates({"city":"Oran"})
 Act: city_coordinates({"city":"Bejaia"})
 Act: city_coordinates({"city":"Ghardaia"})
@@ -898,15 +956,17 @@ Observe city_coordinates: Oran: latitude 35.7, longitude -0.63
 Observe city_coordinates: Bejaia: latitude 36.75, longitude 5.08
 Observe city_coordinates: Ghardaia: latitude 32.49, longitude 3.67
 ── Step 2 ──────────────────────────────────────────────────────────────────────
-Think: I have the coordinates for Oran (35.7, -0.63), Bejaia (36.75, 5.08), and Ghardaia (32.49, 3.67). Now, I will get the weather forecast for this weekend...
-Act: get_open_meteo_forecast({"lat":35.7,"lon":-0.63})
-Act: get_open_meteo_forecast({"lat":36.75,"lon":5.08})
-Act: get_open_meteo_forecast({"lat":32.49,"lon":3.67})
-Observe get_open_meteo_forecast: Forecast for the upcoming weekend: Saturday (2026-12-05): Min 6°C, Max 18°C, Precip 0.0 mm. Sunday (2026-12-06): Min 6°C, Max 17°C, Precip 0.0 mm.
-Observe get_open_meteo_forecast: Forecast for the upcoming weekend: Saturday (2026-12-05): Min 7°C, Max 19°C, Precip 0.0 mm. Sunday (2026-12-06): Min 5°C, Max 19°C, Precip 0.0 mm.
-Observe get_open_meteo_forecast: Forecast for the upcoming weekend: Saturday (2026-12-05): Min 4°C, Max 15°C, Precip 0.0 mm. Sunday (2026-12-06): Min 4°C, Max 14°C, Precip 0.0 mm.
-── Step 3 ──────────────────────────────────────────────────────────────────────
-Answer: Here's the weekend weather forecast summary for each city: - Oran: Saturday 6-18°C, no precipitation; Sunday 6-17°C, no precipitation. - Bejaia: Satur...</code></pre>
+Answer: Here are the coordinates for the cities you asked about: - Oran: Latitude 35.7, Longitude -0.63 - Bejaia: Latitude 36.75, Longitude 5.08 - Ghardaia: L...
+── Step 1 ──────────────────────────────────────────────────────────────────────
+Think: I have the coordinates for Oran, Bejaia, and Ghardaia. Next, I will fetch the weekend weather forecasts for these three cities using the Open-Meteo AP...
+Act: get_open_meteo_forecast({"latitude":35.7,"longitude":-0.63})
+Act: get_open_meteo_forecast({"latitude":36.75,"longitude":5.08})
+Act: get_open_meteo_forecast({"latitude":32.49,"longitude":3.67})
+Observe get_open_meteo_forecast: [{"date":"2026-12-05","weather_summary":"Fog","temperature_min":5.9,"temperature_max":17.6},{"date":"2026-12-06","weather_summary":"Fog","temperature_...
+Observe get_open_meteo_forecast: [{"date":"2026-12-05","weather_summary":"Overcast","temperature_min":6.7,"temperature_max":18.9},{"date":"2026-12-06","weather_summary":"Overcast","te...
+Observe get_open_meteo_forecast: [{"date":"2026-12-05","weather_summary":"Clear sky","temperature_min":3.8,"temperature_max":15.4},{"date":"2026-12-06","weather_summary":"Overcast","t...
+── Step 2 ──────────────────────────────────────────────────────────────────────
+Answer: Here is the weekend weather forecast for the three cities: Oran: - Dec 5: Fog, temperatures from 5.9°C to 17.6°C - Dec 6: Fog, temperatures from 6.2°C...</code></pre>
 </div>
 </div>
 <p>A few things to know about new tools:</p>

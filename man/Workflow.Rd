@@ -285,6 +285,14 @@ Configure parallel execution daemons using mirai.
 Sets up persistent daemon processes for parallel station execution.
 When `n > 0`, daemons are created via \code{mirai::daemons()}.
 Call with `n = 0` to shut down all daemons.
+
+The daemons belong to the R session: every `Workflow` and `LeadAgent`
+shares the same pool, and the last call sets its size. Each parallel
+station runs on a copy of its agents; once it finishes, their
+conversation, cost and traces are copied back to the original agents
+(also for agents that a function handler, a `LeadAgent` or a wrapped
+`Workflow` runs). A station that fails makes the workflow fail, with
+the errors of every failed station.
 \subsection{Usage}{
 \if{html}{\out{<div class="r">}}\preformatted{Workflow$set_daemons(n = 0L)}\if{html}{\out{</div>}}
 }
