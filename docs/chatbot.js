@@ -14,6 +14,25 @@
   var MAX_HISTORY_SENT = 4;
   var WELCOME =
     "Hi, I'm Robert! Ask me anything about mini007: its agents, workflows, tools and examples.";
+  var TEASER_KEY = "mini007-chat-teased";
+  var TEASER_DELAY = 3000;
+  var TEASER_DURATION = 11000;
+  // What Robert says to catch the eye of a new visitor: one is picked at
+  // random, once per visit.
+  var TEASERS = [
+    "Psssst... need a hand with mini007?",
+    "Holaaaaa! I'm Robert. Ask me anything about mini007.",
+    "Salam! Lost in the docs? I can help.",
+    "Marhaba! Want me to explain Workflows?",
+    "Wesh! Got a question about agents?",
+    "Hey, over here! I know every page of these docs.",
+    "Ahlan! Need an agent? I know a few.",
+    "Knock knock... it's Robert. Questions about mini007?",
+    "Coucou ! Une question sur mini007 ?",
+    "Psst... ReActAgent or LeadAgent? I can tell you.",
+    "Yoo-hoo! Building something with mini007?",
+    "Pssst... I answer faster than reading the whole page.",
+  ];
   var SUGGESTIONS = [
     "What is a ReActAgent?",
     "How do I set a budget on an agent?",
@@ -68,7 +87,11 @@
     '<button type="submit" class="m7c-send" aria-label="Send">' + ICONS.send + "</button>" +
     "</form>" +
     '<div class="m7c-footnote">Questions are stored anonymously to improve Robert. AI answers can be wrong.</div>' +
-    "</section>";
+    "</section>" +
+    '<div class="m7c-teaser" role="status" aria-live="polite" hidden>' +
+    '<button type="button" class="m7c-teaser-text"></button>' +
+    '<button type="button" class="m7c-teaser-close" aria-label="Dismiss">' + ICONS.close + "</button>" +
+    "</div>";
 
   var launcher = root.querySelector(".m7c-launcher");
   var panel = root.querySelector(".m7c-panel");
@@ -77,10 +100,66 @@
   var input = root.querySelector(".m7c-input");
   var send = root.querySelector(".m7c-send");
   var reset = root.querySelector(".m7c-reset");
+  var teaser = root.querySelector(".m7c-teaser");
+  var teaserText = root.querySelector(".m7c-teaser-text");
+  var teaserClose = root.querySelector(".m7c-teaser-close");
+  var teaserTimers = [];
 
   function mount() {
     document.body.appendChild(root);
     render();
+    scheduleTeaser();
+  }
+
+  // ---- Teaser -----------------------------------------------------------
+  // On the first page of a visit, Robert wiggles and says something random
+  // next to his button, so that visitors notice him. Not shown again in the
+  // same tab, nor once the visitor has talked to him.
+  function scheduleTeaser() {
+    if (history.length > 0 || alreadyTeased()) return;
+    teaserTimers.push(setTimeout(showTeaser, TEASER_DELAY));
+  }
+
+  function showTeaser() {
+    if (root.classList.contains("m7c-open")) return;
+    markTeased();
+    teaserText.textContent = TEASERS[Math.floor(Math.random() * TEASERS.length)];
+    teaser.hidden = false;
+    // Next frame, so that the bubble's entrance is animated.
+    requestAnimationFrame(function () { teaser.classList.add("m7c-teaser-visible"); });
+    wiggle();
+    teaserTimers.push(setTimeout(wiggle, 4500));
+    teaserTimers.push(setTimeout(hideTeaser, TEASER_DURATION));
+  }
+
+  function hideTeaser() {
+    teaserTimers.forEach(clearTimeout);
+    teaserTimers = [];
+    if (teaser.hidden) return;
+    teaser.classList.remove("m7c-teaser-visible");
+    setTimeout(function () { teaser.hidden = true; }, 250);
+  }
+
+  function wiggle() {
+    launcher.classList.remove("m7c-wiggle");
+    // Reading offsetWidth restarts the animation.
+    void launcher.offsetWidth;
+    launcher.classList.add("m7c-wiggle");
+  }
+
+  launcher.addEventListener("animationend", function () {
+    launcher.classList.remove("m7c-wiggle");
+  });
+
+  teaserText.addEventListener("click", function () { setOpen(true); });
+  teaserClose.addEventListener("click", hideTeaser);
+
+  function alreadyTeased() {
+    try { return sessionStorage.getItem(TEASER_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function markTeased() {
+    try { sessionStorage.setItem(TEASER_KEY, "1"); } catch (e) { /* ignore */ }
   }
 
   // ---- Behaviour --------------------------------------------------------
@@ -89,6 +168,7 @@
     launcher.setAttribute("aria-expanded", String(open));
     launcher.setAttribute("aria-label", open ? "Close the chat with Robert" : "Chat with Robert, the mini007 assistant");
     if (open) {
+      hideTeaser();
       setTimeout(function () { input.focus(); }, 150);
       scrollToEnd();
     }
