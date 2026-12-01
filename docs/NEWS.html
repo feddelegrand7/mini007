@@ -384,8 +384,9 @@ ul.task-list li input[type="checkbox"] {
 <section id="fixes-and-tests" class="level4">
 <h4 class="anchored" data-anchor-id="fixes-and-tests">Fixes and tests</h4>
 <ul>
-<li>Fix: when the code run by <code>Agent$generate_execute_r_code()</code> fails, the error message is now kept in <code>execution_error</code>. It used to be lost.</li>
-<li>The tests now run in <code>R CMD check</code> and with covr (the package had no <code>tests/testthat.R</code>), and new tests bring coverage above 90%.</li>
+<li><p><code>LeadAgent</code> no longer splits a simple request into many subtasks for the same agent: “What are the dangers for polar bears?” used to become up to eight research subtasks, and is now one. A new subtask starts only when the work moves to another agent or needs the result of a previous step. The planner now sees the registered agents (names and instructions), and it no longer answers a question itself instead of planning it.</p></li>
+<li><p>Fix: when the code run by <code>Agent$generate_execute_r_code()</code> fails, the error message is now kept in <code>execution_error</code>. It used to be lost.</p></li>
+<li><p>The tests now run in <code>R CMD check</code> and with covr (the package had no <code>tests/testthat.R</code>), and new tests bring coverage above 90%.</p></li>
 </ul>
 </section>
 <section id="checking-a-workflow" class="level4">

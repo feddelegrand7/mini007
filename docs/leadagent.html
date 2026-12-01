@@ -544,6 +544,7 @@ e244d7a0-0a42-4015-88db-0152a8c8e157
 [1] "Translate the summarized bullet points into German accurately"</code></pre>
 </div>
 </div>
+<p>The plan has one subtask for each time the work moves to another agent: here the researcher, then the summarizer, then the translator. A simple request, such as “What are the dangers for polar bears?”, is not split: it is one subtask, handed once to the most suitable agent. To plan, the <code>LeadAgent</code> sees the name and instruction of every registered agent.</p>
 <p>Now, in order now to execute the workflow, we just need to call the <code>invoke</code> method which will behind the scene delegate the prompts to suitable Agents and retrieve back the final information:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>response <span class="ot">&lt;-</span> lead_agent<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Tell me about the economic situation in Algeria, summarize it in 3 bullet points, then translate it into German."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>

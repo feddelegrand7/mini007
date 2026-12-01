@@ -884,3 +884,38 @@ test_that("invoke() with console-mode HITL asks again after an invalid answer", 
   expect_equal(result, "response2")
   expect_length(answers, 0)
 })
+
+# ── planning prompt ─────────────────────────────────────────────────────────
+
+test_that("the planner is told to keep a simple request as one subtask", {
+  lead <- LeadAgent$new(name = "Leader", llm_object = ProgrammableChat$new())
+  expect_match(lead$instruction, "A simple request", fixed = TRUE)
+  expect_match(lead$instruction, "ONE subtask", fixed = TRUE)
+  expect_match(lead$instruction, "never answer or carry out the request yourself", fixed = TRUE)
+})
+
+test_that("the planner sees the request and the team's agents", {
+  chat <- QueueChat$new(list("What are the dangers for polar bears?", "id1"))
+  lead <- LeadAgent$new(name = "Leader", llm_object = chat)
+  historian <- MockSubAgent$new("historian", "id1", "Melting sea ice.")
+  historian$instruction <- "You answer   questions\nabout nature."
+  nameless <- MockSubAgent$new("helper", "id2", "ok")
+  suppressMessages(lead$register_agents(list(historian, nameless)))
+
+  plan <- suppressMessages(lead$generate_plan("What are the dangers for polar bears?"))
+
+  expect_length(plan, 1)
+  expect_equal(plan[[1]]$prompt, "What are the dangers for polar bears?")
+  request <- lead$llm_object$prompts[[1]]
+  expect_match(request, "Request:\nWhat are the dangers for polar bears?", fixed = TRUE)
+  expect_match(request, "- historian: You answer questions about nature.", fixed = TRUE)
+  expect_match(request, "- helper\n|- helper$", perl = TRUE)
+})
+
+test_that("long agent instructions are shortened in the planner's message", {
+  agent <- list(name = "writer", instruction = strrep("Write about the Sahara. ", 30))
+  request <- mini007:::lead_planning_request("Describe the Hoggar.", list(agent))
+  line <- regmatches(request, regexpr("- writer: [^\n]*", request))
+  expect_lte(nchar(line), nchar("- writer: ") + 200)
+  expect_match(line, "\\.\\.\\.$")
+})

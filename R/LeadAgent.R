@@ -68,13 +68,7 @@ LeadAgent <- R6::R6Class(
     #'
     initialize = function(name, llm_object, budget = NA) {
 
-      system_prompt <- paste0(
-        "You are a task decomposition assistant. ",
-        "You receive a complex user instruction and return a list of smaller subtasks to be performed in logical order. ",
-        "Return the subtasks as plain text, one per line.",
-        "Within the subtasks, mentions the necessary information that should be known before executing them. ",
-        "Write the subtask as it is. Do not include numerotation (like 1., 2. and so on), write the subtask plain and simple"
-      )
+      system_prompt <- lead_planning_prompt
 
       super$initialize(name = name, instruction = system_prompt, llm_object = llm_object,
                        budget = budget)
@@ -1542,7 +1536,7 @@ LeadAgent <- R6::R6Class(
 
     .analyze_prompt = function(prompt) {
 
-      result <- private$.safe_chat(prompt)
+      result <- private$.safe_chat(lead_planning_request(prompt, self$agents))
 
       tasks <- unlist(strsplit(result, "\n"))
       tasks <- trimws(tasks)
@@ -1658,3 +1652,44 @@ LeadAgent <- R6::R6Class(
   )
 )
 
+# The system prompt of the LeadAgent's planner. Splitting is the exception:
+# a simple request is one subtask, so that one agent answers it once.
+lead_planning_prompt <- paste(
+  "You are the planner of a team of agents. You receive a user request and",
+  "the list of the team's agents, and you return the subtasks the team must",
+  "perform, in order. You never answer or carry out the request yourself.",
+  "",
+  "Use as few subtasks as possible:",
+  "- A simple request (a single question, or a single thing to do) is ONE subtask:",
+  "  return the request itself, unchanged. For example, 'What are the dangers for",
+  "  polar bears?' is one subtask, not one subtask per danger.",
+  "- Start a new subtask only when the work moves to a different agent (for",
+  "  example: research, then translation), or when a step needs the result of",
+  "  the previous one.",
+  "- Never split a question into several questions for the same agent, and",
+  "  never repeat a subtask. Work that one agent can do in one go is one subtask.",
+  "- Make each subtask self-contained: include what the agent needs to know.",
+  "  Do not name the agents in the subtasks.",
+  "",
+  "Return only the subtasks, as plain text, one per line, without numbering,",
+  "bullets or comments.",
+  sep = "\n"
+)
+
+# The planner's message: the request and the agents it can be split between.
+lead_planning_request <- function(prompt, agents) {
+  team <- vapply(agents, function(agent) {
+    instruction <- agent$instruction
+    instruction <- if (is.character(instruction) && length(instruction) == 1L) {
+      gsub("\\s+", " ", instruction)
+    } else {
+      ""
+    }
+    if (nchar(instruction) > 200L) instruction <- paste0(substr(instruction, 1L, 197L), "...")
+    paste0("- ", agent$name, if (nzchar(instruction)) paste0(": ", instruction))
+  }, character(1))
+  paste0(
+    "Request:\n", prompt, "\n\n",
+    "The team's agents:\n", paste(team, collapse = "\n")
+  )
+}

@@ -78,6 +78,12 @@ plan <- lead_agent$generate_plan(prompt_to_execute)
 plan
 ```
 
+The plan has one subtask for each time the work moves to another agent: here
+the researcher, then the summarizer, then the translator. A simple request,
+such as "What are the dangers for polar bears?", is not split: it is one
+subtask, handed once to the most suitable agent. To plan, the `LeadAgent` sees
+the name and instruction of every registered agent.
+
 Now, in order now to execute the workflow, we just need to call the `invoke` method which will behind the scene delegate the prompts to suitable Agents and retrieve back the final information: 
 
 ```{r}

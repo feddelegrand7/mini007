@@ -21,6 +21,13 @@
 
 #### Fixes and tests
 
+- `LeadAgent` no longer splits a simple request into many subtasks for the
+  same agent: "What are the dangers for polar bears?" used to become up to
+  eight research subtasks, and is now one. A new subtask starts only when
+  the work moves to another agent or needs the result of a previous step.
+  The planner now sees the registered agents (names and instructions), and
+  it no longer answers a question itself instead of planning it.
+
 - Fix: when the code run by `Agent$generate_execute_r_code()` fails, the
   error message is now kept in `execution_error`. It used to be lost.
 - The tests now run in `R CMD check` and with covr (the package had no
