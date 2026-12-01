@@ -15,14 +15,17 @@ builds the agents and the [Workflow] that does it. It works in three steps:
    It skips what you have already answered and stops once it knows enough.
 2. **Blueprint** (\code{$draft_blueprint()}): it designs the agents. Each
    one gets a name, a system prompt, its task in the workflow, one of your
-   models, an effort level (`"low"`, `"medium"` or `"high"`) and the agents
-   whose results it needs. Agents that do not depend on each other are put
-   in the same stage and can run in parallel.
-3. **Build** (\code{$build()}): it creates the [Agent]s and wires them
-   into a [Workflow], stage by stage.
+   models, an effort level (`"low"`, `"medium"` or `"high"`), its tools
+   and the agents whose results it needs. Agents that do not depend on
+   each other are put in the same stage and can run in parallel. When no
+   tool you gave fits a need, it proposes a new one.
+3. **Build** (\code{$build()}): it writes the R code of the new tools,
+   creates the agents (a [ReActAgent] for each agent with tools, an
+   [Agent] otherwise) and wires them into a [Workflow], stage by stage.
 
-\code{$design()} runs the three steps in a row and shows you the blueprint
-before building it, so you can ask for changes first.
+\code{$design()} runs the three steps in a row. It shows you the
+blueprint, and then the code of any new tool, before building, so you can
+ask for changes first.
 }
 \details{
 **Models.** The architect can only assign the models you give it in
@@ -41,6 +44,18 @@ reasoning effort, pass the same model several times with different
 `params`, eg. `"gpt-5-mini (low)" = ellmer::chat_openai(model =
 "gpt-5-mini", params = ellmer::params(reasoning_effort = "low"))`, and
 describe them in `model_notes`.
+
+**Tools.** The architect assigns the ellmer tools you give it in
+`toolbox`, reading their names, descriptions and arguments. When a task
+needs a tool that is not there (fetching data, computing, reading a file),
+it proposes a new one in the blueprint: a name, what it does, its
+arguments and what it returns. \code{$write_tools()} then writes each new
+tool's R code, a function wrapped in `ellmer::tool()`, into `$tool_code`.
+The code only runs when \code{$build()} creates the tools, and
+\code{$design()} shows it to you and asks first. You can edit
+`$tool_code` before building. Created tools are added to `$toolbox`, so
+later designs can reuse them. Set `allow_new_tools = FALSE` to restrict
+the architect to your `toolbox`.
 
 **The built workflow.** Its first station, `"intake"`, receives your
 request. Every agent is then sent the request, its own task and the
@@ -66,13 +81,21 @@ architect <- ArchitectAgent$new(
   name = "architect",
   llm_object = ellmer::chat_openai(model = "gpt-4.1", echo = "none"),
   models = list(
-    "gpt-4.1-nano" = ellmer::chat_openai(model = "gpt-4.1-nano", echo = "none"),
     "gpt-4.1-mini" = ellmer::chat_openai(model = "gpt-4.1-mini", echo = "none"),
     "gpt-4.1" = ellmer::chat_openai(model = "gpt-4.1", echo = "none")
+  ),
+  toolbox = list(
+    ellmer::tool(
+      function(wilaya) paste("Population data for", wilaya),
+      name = "wilaya_population",
+      description = "Population of an Algerian wilaya.",
+      arguments = list(wilaya = ellmer::type_string("The wilaya's name."))
+    )
   )
 )
 
-# Answers questions in the console, shows the blueprint, then builds it
+# Asks its questions in the console, shows the blueprint and the code of
+# any new tool, then builds it
 wf <- architect$design(
   "Write a short, well-sourced travel guide for any Algerian wilaya."
 )
@@ -92,6 +115,15 @@ assign to the agents it designs.}
 \item{\code{model_notes}}{Named character vector of notes about the models
 (eg. `"fast but weak at reasoning"`), keyed by model label.}
 
+\item{\code{toolbox}}{Named list of ellmer tools the architect may assign,
+including the new tools it created.}
+
+\item{\code{allow_new_tools}}{Whether the architect may propose and write new
+tools.}
+
+\item{\code{tool_code}}{Named character vector: the R code of each new tool,
+written by \code{$write_tools()}.}
+
 \item{\code{transcript}}{The interview so far: a list of question/answer
 pairs, each with `question`, `options` and `answer`.}
 
@@ -109,10 +141,12 @@ pairs, each with `question`, `options` and `answer`.}
 \subsection{Public methods}{
 \itemize{
 \item \href{#method-ArchitectAgent-new}{\code{ArchitectAgent$new()}}
+\item \href{#method-ArchitectAgent-add_tools}{\code{ArchitectAgent$add_tools()}}
 \item \href{#method-ArchitectAgent-design}{\code{ArchitectAgent$design()}}
 \item \href{#method-ArchitectAgent-interview}{\code{ArchitectAgent$interview()}}
 \item \href{#method-ArchitectAgent-draft_blueprint}{\code{ArchitectAgent$draft_blueprint()}}
 \item \href{#method-ArchitectAgent-revise}{\code{ArchitectAgent$revise()}}
+\item \href{#method-ArchitectAgent-write_tools}{\code{ArchitectAgent$write_tools()}}
 \item \href{#method-ArchitectAgent-build}{\code{ArchitectAgent$build()}}
 \item \href{#method-ArchitectAgent-clone}{\code{ArchitectAgent$clone()}}
 }
@@ -157,6 +191,8 @@ Creates a new ArchitectAgent.
   llm_object,
   models = NULL,
   model_notes = NULL,
+  toolbox = NULL,
+  allow_new_tools = TRUE,
   budget = NA
 )}\if{html}{\out{</div>}}
 }
@@ -177,6 +213,12 @@ name.}
 \item{\code{model_notes}}{Optional named character vector of notes about the
 models, keyed by label: strengths, limits, speed, reasoning effort.}
 
+\item{\code{toolbox}}{Optional list of ellmer tools (`ellmer::tool()`) the
+designed agents may use, or a single one.}
+
+\item{\code{allow_new_tools}}{`[logical(1)]` Whether the architect may
+propose new tools and write their code. Defaults to `TRUE`.}
+
 \item{\code{budget}}{Budget in US$ for the architect's own calls, as in
 [Agent].}
 }
@@ -189,13 +231,21 @@ architect <- ArchitectAgent$new(
   name = "architect",
   llm_object = ellmer::chat_openai(model = "gpt-4.1", echo = "none"),
   models = list(
-    "gpt-4.1-nano" = ellmer::chat_openai(model = "gpt-4.1-nano", echo = "none"),
     "gpt-4.1-mini" = ellmer::chat_openai(model = "gpt-4.1-mini", echo = "none"),
     "gpt-4.1" = ellmer::chat_openai(model = "gpt-4.1", echo = "none")
+  ),
+  toolbox = list(
+    ellmer::tool(
+      function(wilaya) paste("Population data for", wilaya),
+      name = "wilaya_population",
+      description = "Population of an Algerian wilaya.",
+      arguments = list(wilaya = ellmer::type_string("The wilaya's name."))
+    )
   )
 )
 
-# Answers questions in the console, shows the blueprint, then builds it
+# Asks its questions in the console, shows the blueprint and the code of
+# any new tool, then builds it
 wf <- architect$design(
   "Write a short, well-sourced travel guide for any Algerian wilaya."
 )
@@ -209,6 +259,26 @@ wf$run("Tamanrasset, with a focus on the Hoggar mountains")
 
 }
 \if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ArchitectAgent-add_tools"></a>}}
+\if{latex}{\out{\hypertarget{method-ArchitectAgent-add_tools}{}}}
+\subsection{Method \code{add_tools()}}{
+Adds ellmer tools to the toolbox the architect assigns from.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{ArchitectAgent$add_tools(tools)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{tools}}{An ellmer tool (`ellmer::tool()`) or a list of them.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+The architect, invisibly.
+}
+}
+\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ArchitectAgent-design"></a>}}
 \if{latex}{\out{\hypertarget{method-ArchitectAgent-design}{}}}
 \subsection{Method \code{design()}}{
@@ -217,7 +287,9 @@ and, once you approve it, builds the workflow.
 
 After showing the blueprint, it asks whether to build it. Answer
 `"yes"` to build, `"cancel"` to stop without building, or describe the
-changes you want and it revises the blueprint and asks again.
+changes you want and it revises the blueprint and asks again. When the
+blueprint has new tools, it then writes their code, shows it and asks
+again in the same way before running it.
 \subsection{Usage}{
 \if{html}{\out{<div class="r">}}\preformatted{ArchitectAgent$design(
   goal = NULL,
@@ -242,8 +314,9 @@ questions. Defaults to 8.}
 `options` is a character vector of suggested answers, possibly empty.
 Defaults to a console prompt, which needs an interactive session.}
 
-\item{\code{confirm}}{`[logical(1)]` Whether to show the blueprint and ask
-before building. Defaults to `TRUE`.}
+\item{\code{confirm}}{`[logical(1)]` Whether to show the blueprint and the
+code of new tools, and ask before building. With `FALSE`, the new
+tools' code runs without review. Defaults to `TRUE`.}
 
 \item{\code{parallel}}{`[logical(1)]` Passed to \code{$build()}.}
 }
@@ -293,7 +366,9 @@ Designs the agents and their stages from the interview.
 The blueprint, a `mini007_blueprint`: a list with `name`,
   `summary`, `priority`, `rationale`, `agents` (one list per agent,
   with `name`, `instruction`, `task`, `model`, `effort`, `budget`,
-  `depends_on` and `reason`) and `stages` (a list of character vectors
+  `tools`, `depends_on` and `reason`), `new_tools` (one list per tool
+  to create, with `name`, `description`, `arguments` and `returns`) and
+  `stages` (a list of character vectors
   of agent names; the agents of one stage can run in parallel).
 }
 }
@@ -319,10 +394,39 @@ The revised blueprint.
 }
 }
 \if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ArchitectAgent-write_tools"></a>}}
+\if{latex}{\out{\hypertarget{method-ArchitectAgent-write_tools}{}}}
+\subsection{Method \code{write_tools()}}{
+Writes the R code of the blueprint's new tools into `$tool_code`,
+without running it. Each tool is a function wrapped in
+`ellmer::tool()`. Tools already in `$toolbox` are skipped.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{ArchitectAgent$write_tools(feedback = NULL)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{feedback}}{Optional changes to make to the code already written,
+in plain words. All the new tools are then rewritten.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+`$tool_code`, invisibly.
+}
+}
+\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ArchitectAgent-build"></a>}}
 \if{latex}{\out{\hypertarget{method-ArchitectAgent-build}{}}}
 \subsection{Method \code{build()}}{
 Creates the blueprint's agents and wires them into a [Workflow].
+
+New tools are created first: their code is written with
+\code{$write_tools()} if it has not been yet, then run, and each tool
+is added to `$toolbox`. When a tool's code fails to run, the
+architect is given the error and rewrites it, up to twice. Agents with
+tools are built as [ReActAgent]s.
 \subsection{Usage}{
 \if{html}{\out{<div class="r">}}\preformatted{ArchitectAgent$build(blueprint = self$blueprint, parallel = TRUE)}\if{html}{\out{</div>}}
 }

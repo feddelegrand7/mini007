@@ -21,6 +21,7 @@ const pages = [
   ["leadagent.qmd", "LeadAgent"],
   ["react.qmd", "ReActAgent"],
   ["router.qmd", "RouterAgent"],
+  ["architect.qmd", "ArchitectAgent"],
   ["tools.qmd", "Tools"],
   ["workflow.qmd", "Workflow"],
   ["streaming.qmd", "Streaming"],

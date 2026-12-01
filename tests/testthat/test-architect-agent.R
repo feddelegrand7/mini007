@@ -46,6 +46,8 @@ ArchChat <- R6::R6Class(
         self$turns)
     },
     register_tools = function(tools) { self$tools <- tools },
+    set_tools = function(tools) { self$tools <- tools },
+    on_tool_request = function(callback) function() invisible(NULL),
     get_provider = function() self$provider
   )
 )
@@ -177,8 +179,8 @@ test_that("draft_blueprint normalizes the design and computes parallel stages", 
   expect_equal(bp$agents$writer$budget, 0.5)
   expect_true(is.na(bp$agents$historian$budget))
   expect_match(architect$llm_object$prompts[[2]], "Design rules", fixed = TRUE)
-  expect_output(print(bp), NA)
-  expect_message(print(bp), "Stage 1 \\(parallel\\)")
+  expect_output(print(bp), "Stage 1 \\(parallel\\)")
+  expect_output(print(bp), "writer [strong, high effort, budget $0.5, uses historian, geographer]", fixed = TRUE)
 })
 
 test_that("normalize_blueprint rejects unknown models and cycles", {
@@ -270,7 +272,10 @@ test_that("design revises on feedback and builds once approved", {
   ))
   ask <- scripted_ask(list("reliability", "Use a single agent.", "yes"))
 
-  wf <- suppressMessages(architect$design("Guides", ask = ask$fn, parallel = FALSE))
+  expect_output(
+    wf <- suppressMessages(architect$design("Guides", ask = ask$fn, parallel = FALSE)),
+    "Blueprint: wilaya_guide"
+  )
 
   expect_s3_class(wf, "Workflow")
   expect_named(architect$built_agents, "writer")
@@ -280,8 +285,175 @@ test_that("design revises on feedback and builds once approved", {
 
 test_that("design can be cancelled before building", {
   architect <- new_architect(list(finished, three_agents()))
-  out <- suppressMessages(architect$design("Guides", ask = function(q, o) "cancel"))
+  expect_output(out <- suppressMessages(architect$design("Guides", ask = function(q, o) "cancel")))
   expect_null(out)
   expect_s3_class(architect$blueprint, "mini007_blueprint")
   expect_null(architect$workflow)
+})
+
+# ── Tools ─────────────────────────────────────────────────────────────────────
+
+population_tool <- ellmer::tool(
+  function(wilaya) paste(wilaya, "has about 1.5 million people."),
+  name = "wilaya_population",
+  description = "Population of an Algerian wilaya.",
+  arguments = list(wilaya = ellmer::type_string("The wilaya's name."))
+)
+
+weather_code <- paste(
+  "```r",
+  "get_weather <- function(city) paste('Sunny in', city)",
+  "ellmer::tool(get_weather, name = 'get_weather', description = 'Weather of a city.',",
+  "  arguments = list(city = ellmer::type_string('City name.')))",
+  "```",
+  sep = "\n"
+)
+
+# A blueprint whose researcher uses an existing tool and a new one.
+with_tools <- function() {
+  raw <- three_agents()
+  raw$agents$tools <- list(c("wilaya_population", "Get Weather"), character(), character())
+  raw$new_tools <- data.frame(
+    name = c("get_weather", "unused_tool"),
+    description = c("Current weather of a city.", "Nobody uses this."),
+    arguments = c("city: string, the city name", "x: string"),
+    returns = c("A short sentence.", "Nothing."),
+    stringsAsFactors = FALSE
+  )
+  raw
+}
+
+test_that("the toolbox only takes ellmer tools", {
+  expect_error(new_architect(toolbox = list("not a tool")), "ellmer::tool")
+  architect <- new_architect(toolbox = population_tool)
+  expect_named(architect$toolbox, "wilaya_population")
+})
+
+test_that("the interview and design prompts list the tools", {
+  architect <- new_architect(list(finished, with_tools()), toolbox = population_tool)
+  architect$interview("Guides", ask = function(q, o) "")
+  architect$draft_blueprint()
+  expect_match(architect$llm_object$prompts[[1]], "- wilaya_population(wilaya): Population", fixed = TRUE)
+  expect_match(architect$llm_object$prompts[[2]], "add a new tool to new_tools", fixed = TRUE)
+})
+
+test_that("the blueprint keeps assigned tools and the new tools agents use", {
+  bp <- mini007:::normalize_blueprint(with_tools(), c("cheap", "strong"), "wilaya_population")
+  expect_equal(bp$agents$historian$tools, c("wilaya_population", "get_weather"))
+  expect_equal(bp$agents$writer$tools, character())
+  expect_length(bp$new_tools, 1)
+  expect_equal(bp$new_tools[[1]]$name, "get_weather")
+  expect_output(print(bp), "Tools: wilaya_population, get_weather", fixed = TRUE)
+  expect_output(print(bp), "New tools to create")
+
+  raw <- with_tools()
+  raw$agents$tools[[2]] <- "ghost_tool"
+  expect_warning(
+    mini007:::normalize_blueprint(raw, c("cheap", "strong"), "wilaya_population"),
+    "unknown tool"
+  )
+})
+
+test_that("write_tools writes code without running it, and retries code that does not parse", {
+  architect <- new_architect(list(
+    finished, with_tools(),
+    list(code = "get_weather <- function(city {"),
+    list(code = weather_code)
+  ), toolbox = population_tool)
+  architect$interview("Guides", ask = function(q, o) "")
+  architect$draft_blueprint()
+  architect$write_tools()
+
+  expect_named(architect$tool_code, "get_weather")
+  expect_false(grepl("```", architect$tool_code[["get_weather"]]))
+  expect_false("get_weather" %in% names(architect$toolbox))
+  expect_match(architect$llm_object$prompts[[3]], "Tool name: get_weather", fixed = TRUE)
+  expect_match(architect$llm_object$prompts[[3]], "- historian: Summarise the history.", fixed = TRUE)
+  expect_match(architect$llm_object$prompts[[4]], "does not parse", fixed = TRUE)
+})
+
+test_that("build creates the new tools and gives tool users a ReActAgent", {
+  architect <- new_architect(list(finished, with_tools(), list(code = weather_code)),
+                             toolbox = population_tool)
+  architect$interview("Guides", ask = function(q, o) "")
+  architect$draft_blueprint()
+
+  wf <- suppressMessages(architect$build(parallel = FALSE))
+
+  expect_true("get_weather" %in% names(architect$toolbox))
+  expect_equal(architect$toolbox$get_weather(city = "Biskra"), "Sunny in Biskra")
+  historian <- architect$built_agents$historian
+  expect_s3_class(historian, "ReActAgent")
+  expect_setequal(names(historian$tools), c("wilaya_population", "get_weather"))
+  expect_false(inherits(architect$built_agents$writer, "ReActAgent"))
+  expect_equal(suppressMessages(wf$run("Biskra")), "[large] done")
+})
+
+test_that("build rewrites tool code that fails to run, then gives up", {
+  architect <- new_architect(
+    list(finished, with_tools(), list(code = "1 + 1"), list(code = weather_code)),
+    toolbox = population_tool
+  )
+  architect$interview("Guides", ask = function(q, o) "")
+  architect$draft_blueprint()
+  wf <- suppressMessages(architect$build(parallel = FALSE))
+  expect_true("get_weather" %in% names(architect$toolbox))
+  expect_match(architect$llm_object$prompts[[4]], "Running the code failed with this error", fixed = TRUE)
+  expect_match(architect$llm_object$prompts[[4]], "Code written so far:\n1 + 1", fixed = TRUE)
+
+  architect <- new_architect(
+    list(finished, with_tools(), list(code = "1 + 1"), list(code = "1 + 1"), list(code = "1 + 1")),
+    toolbox = population_tool
+  )
+  architect$interview("Guides", ask = function(q, o) "")
+  architect$draft_blueprint()
+  expect_error(suppressMessages(architect$build(parallel = FALSE)), "Could not create tool")
+})
+
+test_that("design shows rewritten tool code again after it fails to run", {
+  architect <- new_architect(
+    list(finished, with_tools(), list(code = "1 + 1"), list(code = weather_code)),
+    toolbox = population_tool
+  )
+  ask <- scripted_ask(list("yes", "yes", "yes"))
+  expect_output(
+    wf <- suppressMessages(architect$design("Guides", ask = ask$fn, parallel = FALSE)),
+    "Tool: get_weather"
+  )
+  expect_s3_class(wf, "Workflow")
+  expect_length(ask$asked, 3)
+  expect_match(ask$asked[[3]]$question, "Create these tools")
+})
+
+test_that("with allow_new_tools = FALSE the architect only assigns the toolbox", {
+  architect <- new_architect(list(finished, with_tools()), toolbox = population_tool,
+                             allow_new_tools = FALSE)
+  architect$interview("Guides", ask = function(q, o) "")
+  expect_warning(bp <- architect$draft_blueprint(), "unknown tool")
+  expect_length(bp$new_tools, 0)
+  expect_equal(bp$agents$historian$tools, "wilaya_population")
+  expect_match(architect$llm_object$prompts[[2]], "do not propose new ones", fixed = TRUE)
+})
+
+test_that("design shows the tool code and asks before running it", {
+  architect <- new_architect(
+    list(finished, with_tools(), list(code = weather_code), list(code = weather_code)),
+    toolbox = population_tool
+  )
+  ask <- scripted_ask(list("yes", "Return the temperature too.", "yes"))
+  expect_output(
+    wf <- suppressMessages(architect$design("Guides", ask = ask$fn, parallel = FALSE)),
+    "Tool: get_weather"
+  )
+  expect_s3_class(wf, "Workflow")
+  expect_match(ask$asked[[2]]$question, "Create these tools")
+  expect_match(architect$llm_object$prompts[[4]], "Change it following this feedback: Return the temperature too.", fixed = TRUE)
+
+  architect <- new_architect(list(finished, with_tools(), list(code = weather_code)),
+                             toolbox = population_tool)
+  ask <- scripted_ask(list("yes", "cancel"))
+  expect_output(out <- suppressMessages(architect$design("Guides", ask = ask$fn)))
+  expect_null(out)
+  expect_named(architect$tool_code, "get_weather")
+  expect_false("get_weather" %in% names(architect$toolbox))
 })

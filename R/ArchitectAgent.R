@@ -12,14 +12,17 @@
 #'    It skips what you have already answered and stops once it knows enough.
 #' 2. **Blueprint** (\code{$draft_blueprint()}): it designs the agents. Each
 #'    one gets a name, a system prompt, its task in the workflow, one of your
-#'    models, an effort level (`"low"`, `"medium"` or `"high"`) and the agents
-#'    whose results it needs. Agents that do not depend on each other are put
-#'    in the same stage and can run in parallel.
-#' 3. **Build** (\code{$build()}): it creates the [Agent]s and wires them
-#'    into a [Workflow], stage by stage.
+#'    models, an effort level (`"low"`, `"medium"` or `"high"`), its tools
+#'    and the agents whose results it needs. Agents that do not depend on
+#'    each other are put in the same stage and can run in parallel. When no
+#'    tool you gave fits a need, it proposes a new one.
+#' 3. **Build** (\code{$build()}): it writes the R code of the new tools,
+#'    creates the agents (a [ReActAgent] for each agent with tools, an
+#'    [Agent] otherwise) and wires them into a [Workflow], stage by stage.
 #'
-#' \code{$design()} runs the three steps in a row and shows you the blueprint
-#' before building it, so you can ask for changes first.
+#' \code{$design()} runs the three steps in a row. It shows you the
+#' blueprint, and then the code of any new tool, before building, so you can
+#' ask for changes first.
 #'
 #' @details
 #' **Models.** The architect can only assign the models you give it in
@@ -38,6 +41,18 @@
 #' `params`, eg. `"gpt-5-mini (low)" = ellmer::chat_openai(model =
 #' "gpt-5-mini", params = ellmer::params(reasoning_effort = "low"))`, and
 #' describe them in `model_notes`.
+#'
+#' **Tools.** The architect assigns the ellmer tools you give it in
+#' `toolbox`, reading their names, descriptions and arguments. When a task
+#' needs a tool that is not there (fetching data, computing, reading a file),
+#' it proposes a new one in the blueprint: a name, what it does, its
+#' arguments and what it returns. \code{$write_tools()} then writes each new
+#' tool's R code, a function wrapped in `ellmer::tool()`, into `$tool_code`.
+#' The code only runs when \code{$build()} creates the tools, and
+#' \code{$design()} shows it to you and asks first. You can edit
+#' `$tool_code` before building. Created tools are added to `$toolbox`, so
+#' later designs can reuse them. Set `allow_new_tools = FALSE` to restrict
+#' the architect to your `toolbox`.
 #'
 #' **The built workflow.** Its first station, `"intake"`, receives your
 #' request. Every agent is then sent the request, its own task and the
@@ -65,6 +80,15 @@ ArchitectAgent <- R6::R6Class(
     #' @field model_notes Named character vector of notes about the models
     #'   (eg. `"fast but weak at reasoning"`), keyed by model label.
     model_notes = character(),
+    #' @field toolbox Named list of ellmer tools the architect may assign,
+    #'   including the new tools it created.
+    toolbox = list(),
+    #' @field allow_new_tools Whether the architect may propose and write new
+    #'   tools.
+    allow_new_tools = TRUE,
+    #' @field tool_code Named character vector: the R code of each new tool,
+    #'   written by \code{$write_tools()}.
+    tool_code = character(),
     #' @field transcript The interview so far: a list of question/answer
     #'   pairs, each with `question`, `options` and `answer`.
     transcript = list(),
@@ -88,6 +112,10 @@ ArchitectAgent <- R6::R6Class(
     #'   name.
     #' @param model_notes Optional named character vector of notes about the
     #'   models, keyed by label: strengths, limits, speed, reasoning effort.
+    #' @param toolbox Optional list of ellmer tools (`ellmer::tool()`) the
+    #'   designed agents may use, or a single one.
+    #' @param allow_new_tools `[logical(1)]` Whether the architect may
+    #'   propose new tools and write their code. Defaults to `TRUE`.
     #' @param budget Budget in US$ for the architect's own calls, as in
     #'   [Agent].
     #' @examples \dontrun{
@@ -95,13 +123,21 @@ ArchitectAgent <- R6::R6Class(
     #'   name = "architect",
     #'   llm_object = ellmer::chat_openai(model = "gpt-4.1", echo = "none"),
     #'   models = list(
-    #'     "gpt-4.1-nano" = ellmer::chat_openai(model = "gpt-4.1-nano", echo = "none"),
     #'     "gpt-4.1-mini" = ellmer::chat_openai(model = "gpt-4.1-mini", echo = "none"),
     #'     "gpt-4.1" = ellmer::chat_openai(model = "gpt-4.1", echo = "none")
+    #'   ),
+    #'   toolbox = list(
+    #'     ellmer::tool(
+    #'       function(wilaya) paste("Population data for", wilaya),
+    #'       name = "wilaya_population",
+    #'       description = "Population of an Algerian wilaya.",
+    #'       arguments = list(wilaya = ellmer::type_string("The wilaya's name."))
+    #'     )
     #'   )
     #' )
     #'
-    #' # Answers questions in the console, shows the blueprint, then builds it
+    #' # Asks its questions in the console, shows the blueprint and the code of
+    #' # any new tool, then builds it
     #' wf <- architect$design(
     #'   "Write a short, well-sourced travel guide for any Algerian wilaya."
     #' )
@@ -109,7 +145,7 @@ ArchitectAgent <- R6::R6Class(
     #' wf$run("Tamanrasset, with a focus on the Hoggar mountains")
     #' }
     initialize = function(name, llm_object, models = NULL, model_notes = NULL,
-                          budget = NA) {
+                          toolbox = NULL, allow_new_tools = TRUE, budget = NA) {
       super$initialize(
         name = name,
         instruction = architect_system_prompt,
@@ -130,6 +166,29 @@ ArchitectAgent <- R6::R6Class(
         }
         self$model_notes <- model_notes
       }
+
+      checkmate::assert_flag(allow_new_tools)
+      self$allow_new_tools <- allow_new_tools
+      if (!is.null(toolbox)) self$add_tools(toolbox)
+    },
+
+    #' @description
+    #' Adds ellmer tools to the toolbox the architect assigns from.
+    #' @param tools An ellmer tool (`ellmer::tool()`) or a list of them.
+    #' @return The architect, invisibly.
+    add_tools = function(tools) {
+      if (inherits(tools, "ellmer::ToolDef")) tools <- list(tools)
+      checkmate::assert_list(tools)
+      for (tool in tools) {
+        if (!inherits(tool, "ellmer::ToolDef")) {
+          cli::cli_abort("Every tool in {.arg toolbox} must be made with {.fn ellmer::tool}.")
+        }
+        if (!length(tool@name) || !nzchar(tool@name)) {
+          cli::cli_abort("Every tool in {.arg toolbox} needs a {.arg name}.")
+        }
+        self$toolbox[[tool@name]] <- tool
+      }
+      invisible(self)
     },
 
     #' @description
@@ -138,7 +197,9 @@ ArchitectAgent <- R6::R6Class(
     #'
     #' After showing the blueprint, it asks whether to build it. Answer
     #' `"yes"` to build, `"cancel"` to stop without building, or describe the
-    #' changes you want and it revises the blueprint and asks again.
+    #' changes you want and it revises the blueprint and asks again. When the
+    #' blueprint has new tools, it then writes their code, shows it and asks
+    #' again in the same way before running it.
     #' @param goal Optional description of what the workflow should do. When
     #'   `NULL`, the interview starts by asking for it.
     #' @param max_questions `[integer(1)]` The largest number of interview
@@ -147,8 +208,9 @@ ArchitectAgent <- R6::R6Class(
     #'   \code{function(question, options)} returning the answer as a string.
     #'   `options` is a character vector of suggested answers, possibly empty.
     #'   Defaults to a console prompt, which needs an interactive session.
-    #' @param confirm `[logical(1)]` Whether to show the blueprint and ask
-    #'   before building. Defaults to `TRUE`.
+    #' @param confirm `[logical(1)]` Whether to show the blueprint and the
+    #'   code of new tools, and ask before building. With `FALSE`, the new
+    #'   tools' code runs without review. Defaults to `TRUE`.
     #' @param parallel `[logical(1)]` Passed to \code{$build()}.
     #' @return The built [Workflow], or `NULL` (invisibly) when cancelled.
     design = function(goal = NULL, max_questions = 8, ask = NULL,
@@ -171,6 +233,33 @@ ArchitectAgent <- R6::R6Class(
           return(invisible(NULL))
         }
         self$revise(answer)
+      }
+
+      if (confirm && length(private$.tools_to_create(self$blueprint))) {
+        self$write_tools()
+        repeat {
+          private$.print_tool_code()
+          answer <- trimws(as.character(ask(
+            "Create these tools and build the workflow? Answer yes, cancel, or describe what to change in the code.",
+            c("yes", "cancel")
+          )))
+          if (tolower(answer) %in% c("cancel", "no", "n", "stop", "")) {
+            cli::cli_alert_info("Design cancelled; the code is kept in {.field $tool_code}.")
+            return(invisible(NULL))
+          }
+          if (!tolower(answer) %in% c("yes", "y", "build", "ok")) {
+            self$write_tools(feedback = answer)
+            next
+          }
+          # Code that fails to run is rewritten with the error, and shown again.
+          failed <- private$.create_tools(self$blueprint)
+          if (is.null(failed)) break
+          cli::cli_alert_warning("Tool {.val {failed$tool}} failed: {failed$error}. Rewriting it.")
+          private$.write_tool(
+            self$blueprint$new_tools[[match(failed$tool, vapply(self$blueprint$new_tools, `[[`, "", "name"))]],
+            paste("Running the code failed with this error:", failed$error)
+          )
+        }
       }
 
       self$build(parallel = parallel)
@@ -201,6 +290,7 @@ ArchitectAgent <- R6::R6Class(
         "Interview the user to design their workflow. ",
         "You may ask at most ", max_questions, " questions.\n\n",
         "Models the agents may use:\n", private$.model_catalog(), "\n\n",
+        private$.tool_catalog(), "\n\n",
         transcript_text(self$transcript)
       )
 
@@ -238,7 +328,9 @@ ArchitectAgent <- R6::R6Class(
     #' @return The blueprint, a `mini007_blueprint`: a list with `name`,
     #'   `summary`, `priority`, `rationale`, `agents` (one list per agent,
     #'   with `name`, `instruction`, `task`, `model`, `effort`, `budget`,
-    #'   `depends_on` and `reason`) and `stages` (a list of character vectors
+    #'   `tools`, `depends_on` and `reason`), `new_tools` (one list per tool
+    #'   to create, with `name`, `description`, `arguments` and `returns`) and
+    #'   `stages` (a list of character vectors
     #'   of agent names; the agents of one stage can run in parallel).
     draft_blueprint = function() {
       if (!length(self$transcript)) {
@@ -252,8 +344,9 @@ ArchitectAgent <- R6::R6Class(
       prompt <- paste0(
         "Design the workflow now.\n\n",
         "Models the agents may use:\n", private$.model_catalog(), "\n\n",
+        private$.tool_catalog(), "\n\n",
         transcript_text(self$transcript), "\n\n",
-        blueprint_rules
+        private$.rules()
       )
       private$.set_blueprint(private$.structured(prompt, private$.blueprint_type(), "design the workflow"))
     },
@@ -277,13 +370,41 @@ ArchitectAgent <- R6::R6Class(
         "Current blueprint:\n", blueprint_text(self$blueprint), "\n\n",
         "Feedback: ", feedback, "\n\n",
         "Models the agents may use:\n", private$.model_catalog(), "\n\n",
-        blueprint_rules
+        private$.tool_catalog(), "\n\n",
+        private$.rules()
       )
       private$.set_blueprint(private$.structured(prompt, private$.blueprint_type(), "revise the blueprint"))
     },
 
     #' @description
+    #' Writes the R code of the blueprint's new tools into `$tool_code`,
+    #' without running it. Each tool is a function wrapped in
+    #' `ellmer::tool()`. Tools already in `$toolbox` are skipped.
+    #' @param feedback Optional changes to make to the code already written,
+    #'   in plain words. All the new tools are then rewritten.
+    #' @return `$tool_code`, invisibly.
+    write_tools = function(feedback = NULL) {
+      if (!is.null(feedback)) checkmate::assert_string(feedback, min.chars = 1)
+      if (is.null(self$blueprint)) {
+        cli::cli_abort("There is no blueprint yet; run {.code $draft_blueprint()} first.")
+      }
+      if (!is.na(self$budget)) private$.check_budget()
+
+      for (tool in private$.tools_to_create(self$blueprint)) {
+        if (is.null(feedback) && tool$name %in% names(self$tool_code)) next
+        private$.write_tool(tool, feedback)
+      }
+      invisible(self$tool_code)
+    },
+
+    #' @description
     #' Creates the blueprint's agents and wires them into a [Workflow].
+    #'
+    #' New tools are created first: their code is written with
+    #' \code{$write_tools()} if it has not been yet, then run, and each tool
+    #' is added to `$toolbox`. When a tool's code fails to run, the
+    #' architect is given the error and rewrites it, up to twice. Agents with
+    #' tools are built as [ReActAgent]s.
     #' @param blueprint The blueprint to build. Defaults to `$blueprint`.
     #' @param parallel `[logical(1)]` Whether a stage of several agents runs
     #'   as a parallel group. If so, the workflow's daemons are started (one
@@ -300,6 +421,24 @@ ArchitectAgent <- R6::R6Class(
         cli::cli_abort("{.arg blueprint} must be a {.cls mini007_blueprint}.")
       }
 
+      for (attempt in 0:2) {
+        failed <- private$.create_tools(blueprint)
+        if (is.null(failed)) break
+        if (attempt == 2L) {
+          cli::cli_abort(
+            c(
+              "Could not create tool {.val {failed$tool}}.",
+              "x" = failed$error,
+              "i" = "Fix {.code $tool_code[[\"{failed$tool}\"]]}, or ask for new code with {.code $write_tools(feedback = ...)}."
+            ),
+            call = NULL
+          )
+        }
+        cli::cli_alert_warning("Tool {.val {failed$tool}} failed: {failed$error}. Rewriting it.")
+        tool <- blueprint$new_tools[[match(failed$tool, vapply(blueprint$new_tools, `[[`, "", "name"))]]
+        private$.write_tool(tool, paste("Running the code failed with this error:", failed$error), blueprint)
+      }
+
       ctx <- new.env(parent = emptyenv())
       ctx$request <- ""
       ctx$outputs <- list()
@@ -310,12 +449,27 @@ ArchitectAgent <- R6::R6Class(
         if (is.null(llm)) {
           cli::cli_abort("Agent {.val {spec$name}} uses the unknown model {.val {spec$model}}.")
         }
-        agents[[spec$name]] <- Agent$new(
-          name = spec$name,
-          instruction = with_effort(spec$instruction, spec$effort),
-          llm_object = llm,
-          budget = spec$budget
-        )
+        missing_tools <- setdiff(spec$tools, names(self$toolbox))
+        if (length(missing_tools)) {
+          cli::cli_abort("Agent {.val {spec$name}} uses unknown tool{?s} {.val {missing_tools}}.")
+        }
+        instruction <- with_effort(spec$instruction, spec$effort)
+        agents[[spec$name]] <- quietly(if (length(spec$tools)) {
+          ReActAgent$new(
+            name = spec$name,
+            instruction = instruction,
+            llm_object = llm,
+            tools = unname(self$toolbox[spec$tools]),
+            budget = spec$budget
+          )
+        } else {
+          Agent$new(
+            name = spec$name,
+            instruction = instruction,
+            llm_object = llm,
+            budget = spec$budget
+          )
+        })
       }
 
       wf <- Workflow$new(blueprint$name, description = blueprint$summary, use_cache = FALSE)
@@ -407,8 +561,108 @@ ArchitectAgent <- R6::R6Class(
     },
 
     .set_blueprint = function(raw) {
-      self$blueprint <- normalize_blueprint(raw, names(self$models))
+      if (!self$allow_new_tools) raw$new_tools <- NULL
+      self$blueprint <- normalize_blueprint(raw, names(self$models), names(self$toolbox))
       self$blueprint
+    },
+
+    .rules = function() {
+      paste(blueprint_rules, tool_rules(self$allow_new_tools), sep = "\n")
+    },
+
+    # New tools of a blueprint that are not in the toolbox yet.
+    .tools_to_create = function(blueprint) {
+      Filter(function(tool) !tool$name %in% names(self$toolbox), blueprint$new_tools)
+    },
+
+    # Runs the code of the blueprint's new tools and adds them to the toolbox.
+    # Returns NULL, or for the first tool that fails, its name and error.
+    .create_tools = function(blueprint) {
+      pending <- private$.tools_to_create(blueprint)
+      if (!length(pending)) return(NULL)
+      missing_code <- vapply(pending, function(tool) !tool$name %in% names(self$tool_code), logical(1))
+      if (any(missing_code)) {
+        for (tool in pending[missing_code]) private$.write_tool(tool, NULL, blueprint)
+      }
+
+      for (tool in pending) {
+        created <- tryCatch(
+          eval_tool_code(self$tool_code[[tool$name]], tool$name),
+          error = function(e) list(tool = tool$name, error = one_line(conditionMessage(e)))
+        )
+        if (!inherits(created, "ellmer::ToolDef")) return(created)
+        self$toolbox[[tool$name]] <- created
+        cli::cli_alert_success("Created tool {.val {tool$name}}.")
+      }
+      NULL
+    },
+
+    # Writes (or, with feedback, rewrites) one new tool's code into
+    # $tool_code, checking that it parses.
+    .write_tool = function(tool, feedback = NULL, blueprint = self$blueprint) {
+      users <- Filter(function(spec) tool$name %in% spec$tools, blueprint$agents)
+      tasks <- vapply(users, function(spec) paste0("- ", spec$name, ": ", spec$task), character(1))
+
+      prompt <- paste0(
+        "Write the R code of a new tool for the workflow '", blueprint$name, "' (",
+        blueprint$summary, ").\n\n",
+        "Tool name: ", tool$name, "\n",
+        "What it does: ", tool$description, "\n",
+        "Arguments: ", tool$arguments, "\n",
+        "Returns: ", tool$returns, "\n",
+        if (length(tasks)) paste0("Used by:\n", paste(tasks, collapse = "\n"), "\n") else "",
+        if (!is.null(feedback) && tool$name %in% names(self$tool_code)) {
+          paste0(
+            "\nCode written so far:\n", self$tool_code[[tool$name]],
+            "\n\nChange it following this feedback: ", feedback, "\n"
+          )
+        } else "",
+        "\n", tool_code_rules(tool$name)
+      )
+
+      for (attempt in 1:2) {
+        result <- private$.structured(prompt, tool_code_type(), paste0("write the tool ", tool$name))
+        code <- strip_code_fences(text_field(result$code))
+        problem <- tryCatch({
+          parse(text = code, keep.source = FALSE)
+          NULL
+        }, error = function(e) conditionMessage(e))
+        if (is.null(problem)) break
+        if (attempt == 2L) {
+          cli::cli_abort("The code written for tool {.val {tool$name}} does not parse: {problem}")
+        }
+        prompt <- paste0("That code does not parse: ", problem, "\nWrite it again, fixed.")
+      }
+      self$tool_code[[tool$name]] <- code
+      invisible(code)
+    },
+
+    .print_tool_code = function() {
+      for (tool in private$.tools_to_create(self$blueprint)) {
+        cat("\n")
+        cli::cat_rule(paste("Tool:", tool$name))
+        cat(self$tool_code[[tool$name]], "\n", sep = "")
+      }
+    },
+
+    .tool_catalog = function() {
+      if (!length(self$toolbox)) {
+        return(paste0(
+          "Tools available: none.",
+          if (self$allow_new_tools) " You may propose new tools, which will be written in R." else ""
+        ))
+      }
+      lines <- vapply(self$toolbox, function(tool) {
+        args <- names(tool@arguments@properties)
+        sprintf(
+          "- %s(%s): %s",
+          tool@name, paste(args, collapse = ", "), one_line(tool@description)
+        )
+      }, character(1))
+      paste0(
+        "Tools available:\n", paste(lines, collapse = "\n"),
+        if (self$allow_new_tools) "\nYou may also propose new tools, which will be written in R." else ""
+      )
     },
 
     .model_catalog = function() {
@@ -429,7 +683,7 @@ ArchitectAgent <- R6::R6Class(
     },
 
     .blueprint_type = function() {
-      ellmer::type_object(
+      type <- ellmer::type_object(
         name = ellmer::type_string(
           description = "A short snake_case name for the workflow."
         ),
@@ -465,6 +719,10 @@ ArchitectAgent <- R6::R6Class(
             budget = ellmer::type_number(
               description = "Budget cap in US dollars for this agent, or 0 for none. Only set one if the user gave a budget."
             ),
+            tools = ellmer::type_array(
+              items = ellmer::type_string(),
+              description = "Names of the tools this agent uses, from the available tools or the new tools. Empty if it needs none."
+            ),
             depends_on = ellmer::type_array(
               items = ellmer::type_string(),
               description = "Names of the agents whose results this agent needs. Empty if it only needs the request."
@@ -476,28 +734,57 @@ ArchitectAgent <- R6::R6Class(
           description = "The agents, in the order they would run."
         )
       )
+      if (self$allow_new_tools) {
+        type@properties$new_tools <- ellmer::type_array(
+          items = ellmer::type_object(
+            name = ellmer::type_string(description = "Unique snake_case name, eg. 'get_wilaya_population'."),
+            description = ellmer::type_string(description = "What the tool does, precisely, in one or two sentences."),
+            arguments = ellmer::type_string(description = "Each argument: its name, type and meaning."),
+            returns = ellmer::type_string(description = "What the tool returns.")
+          ),
+          description = "Tools to create because no available tool does the job. Empty if none is needed."
+        )
+      }
+      type
     }
   )
 )
 
 #' @export
 print.mini007_blueprint <- function(x, ...) {
-  cli::cli_h2("Blueprint: {x$name}")
-  cli::cli_text(x$summary)
-  cli::cli_text("{.strong Priority:} {x$priority}")
-  if (nzchar(x$rationale)) cli::cli_text("{.strong Design:} {x$rationale}")
+  wrap <- function(text, indent = 0) {
+    lines <- strwrap(text, width = max(40, cli::console_width() - 2), indent = indent, exdent = indent)
+    cat(lines, sep = "\n")
+  }
+
+  cli::cat_rule(paste("Blueprint:", x$name))
+  wrap(x$summary)
+  cat("Priority: ", x$priority, "\n", sep = "")
+  if (nzchar(x$rationale)) wrap(paste("Design:", x$rationale))
 
   for (k in seq_along(x$stages)) {
     stage <- x$stages[[k]]
     label <- if (length(stage) > 1L) " (parallel)" else ""
-    cli::cli_h3("Stage {k}{label}")
+    cat("\n")
+    cli::cat_rule(paste0("Stage ", k, label), line = 2, width = 30)
     for (agent_name in stage) {
       spec <- x$agents[[agent_name]]
       deps <- if (length(spec$depends_on)) paste0(", uses ", paste(spec$depends_on, collapse = ", ")) else ""
       budget <- if (!is.na(spec$budget)) sprintf(", budget $%s", format(spec$budget)) else ""
-      cli::cli_text("{.strong {spec$name}} [{spec$model}, {spec$effort} effort{budget}{deps}]")
-      cli::cli_text("  {spec$task}")
-      if (nzchar(spec$reason)) cli::cli_text("  {.emph {spec$reason}}")
+      wrap(sprintf("%s [%s, %s effort%s%s]", spec$name, spec$model, spec$effort, budget, deps))
+      wrap(spec$task, indent = 2)
+      if (length(spec$tools)) wrap(paste("Tools:", paste(spec$tools, collapse = ", ")), indent = 2)
+      if (nzchar(spec$reason)) wrap(paste("Why:", spec$reason), indent = 2)
+    }
+  }
+
+  if (length(x$new_tools)) {
+    cat("\n")
+    cli::cat_rule("New tools to create", line = 2, width = 30)
+    for (tool in x$new_tools) {
+      wrap(paste0(tool$name, ": ", tool$description))
+      if (nzchar(tool$arguments)) wrap(paste("Arguments:", tool$arguments), indent = 2)
+      if (nzchar(tool$returns)) wrap(paste("Returns:", tool$returns), indent = 2)
     }
   }
   invisible(x)
@@ -517,8 +804,9 @@ architect_system_prompt <- paste(
   "receive (ask for an example), the output they expect (format, length,",
   "language), what matters most (low cost, reliability, speed, or a balance),",
   "which of the available models may be used, how many agents they want or",
-  "whether you should decide, a budget, whether a review or validation step",
-  "is wanted, and whether steps may run in parallel. Never ask about something",
+  "whether you should decide, the data, files, APIs or computations the agents",
+  "need (which tools), a budget, whether a review or validation step is",
+  "wanted, and whether steps may run in parallel. Never ask about something",
   "already answered. Keep each question short and offer a few concrete",
   "options when they help. Stop as soon as you know enough to design a good",
   "workflow; when the user leaves a choice to you, decide it yourself.",
@@ -535,6 +823,71 @@ blueprint_rules <- paste(
   "- Every agent receives the user's request, its task and the results of the agents it depends on.",
   sep = "\n"
 )
+
+tool_rules <- function(allow_new_tools) {
+  paste(
+    "- Give an agent a tool only when its task needs data, a computation or an action that the model cannot do reliably from its own knowledge. Assign tools by their exact names. Agents with tools call them in a loop until they can answer.",
+    if (allow_new_tools) {
+      paste(
+        "- Prefer the available tools. When none fits a need, add a new tool to new_tools and assign it by name: describe precisely what it does, its arguments and what it returns.",
+        "A new tool cannot call other tools. When an available tool already provides part of what is needed (eg. coordinates), do not repeat that work: give the new tool that output as arguments, and assign both tools to the agent.",
+        "A new tool is a plain R function, so it can compute, read local files, or call public web APIs that need no key; it must not need an API key or a package the user did not mention. Keep new tools few and simple."
+      )
+    } else {
+      "- Use only the available tools: do not propose new ones."
+    },
+    sep = "\n"
+  )
+}
+
+tool_code_type <- function() {
+  ellmer::type_object(
+    code = ellmer::type_string(
+      description = "The R code only: no markdown fences, no explanations."
+    )
+  )
+}
+
+tool_code_rules <- function(name) {
+  paste(
+    "Requirements:",
+    "1. Define the function, then end with an ellmer::tool() call, which must be the last expression, eg.:",
+    "   wilaya_population <- function(wilaya) {",
+    "     # ...",
+    "   }",
+    "   ellmer::tool(",
+    "     wilaya_population,",
+    paste0("     name = '", name, "',"),
+    "     description = 'Population of an Algerian wilaya.',",
+    "     arguments = list(wilaya = ellmer::type_string('The name of the wilaya, eg. Oran.'))",
+    "   )",
+    paste0("2. The tool's name must be '", name, "'."),
+    "3. `description` is a plain character string. Describe each argument in `arguments` with ellmer::type_string(), type_number(), type_integer(), type_boolean(), type_enum() or type_array(); optional arguments use required = FALSE.",
+    "4. Use base R where you can. Call any other package as pkg::fun(), and only jsonlite, or a package the user mentioned.",
+    "5. Return a character string or a small value the LLM can read. On failure, return a message saying what went wrong instead of stopping.",
+    "6. No side effects at the top level: only the function definition and the ellmer::tool() call.",
+    sep = "\n"
+  )
+}
+
+strip_code_fences <- function(code) {
+  code <- gsub("^\\s*```[A-Za-z]*\\s*\n?", "", code)
+  code <- gsub("\n?\\s*```\\s*$", "", code)
+  trimws(code)
+}
+
+# Runs a tool's code in a fresh environment and returns the ellmer tool that
+# its last expression creates.
+eval_tool_code <- function(code, name) {
+  if (!is_string(code) || !nzchar(code)) stop("No code was written for this tool.", call. = FALSE)
+  env <- new.env(parent = globalenv())
+  tool <- eval(parse(text = code, keep.source = FALSE), envir = env)
+  if (!inherits(tool, "ellmer::ToolDef")) {
+    stop("The code's last expression must be an ellmer::tool() call.", call. = FALSE)
+  }
+  if (!identical(tool@name, name)) tool@name <- name
+  tool
+}
 
 interview_type <- function() {
   ellmer::type_object(
@@ -596,14 +949,22 @@ blueprint_text <- function(blueprint) {
     paste0(
       "- ", spec$name, " (model: ", spec$model, ", effort: ", spec$effort,
       ", budget: ", if (is.na(spec$budget)) 0 else spec$budget,
+      ", tools: ", if (length(spec$tools)) paste(spec$tools, collapse = ", ") else "none",
       ", depends on: ", if (length(spec$depends_on)) paste(spec$depends_on, collapse = ", ") else "nothing",
       ")\n  Task: ", spec$task,
       "\n  System prompt: ", spec$instruction
     )
   }, character(1))
+  tools <- vapply(blueprint$new_tools, function(tool) {
+    paste0(
+      "- ", tool$name, ": ", tool$description,
+      "\n  Arguments: ", tool$arguments, "\n  Returns: ", tool$returns
+    )
+  }, character(1))
   paste0(
     "Name: ", blueprint$name, "\nSummary: ", blueprint$summary,
-    "\nPriority: ", blueprint$priority, "\nAgents:\n", paste(agents, collapse = "\n")
+    "\nPriority: ", blueprint$priority, "\nAgents:\n", paste(agents, collapse = "\n"),
+    "\nNew tools:\n", if (length(tools)) paste(tools, collapse = "\n") else "none"
   )
 }
 
@@ -636,7 +997,10 @@ snake_name <- function(x, fallback) {
 # Turns the LLM's design into a checked blueprint: unique station-safe names,
 # known models and dependencies, no cycles, and stages computed from the
 # dependencies.
-normalize_blueprint <- function(raw, model_labels) {
+normalize_blueprint <- function(raw, model_labels, tool_names = character()) {
+  new_tools <- normalize_new_tools(raw$new_tools, tool_names)
+  known_tools <- c(tool_names, names(new_tools))
+
   rows <- spec_rows(raw$agents)
   if (!length(rows)) {
     cli::cli_abort("The blueprint has no agents.", class = "mini007_invalid_blueprint")
@@ -675,6 +1039,17 @@ normalize_blueprint <- function(raw, model_labels) {
       deps <- setdiff(deps, unknown)
     }
 
+    tools <- unique(as.character(unlist(row$tools)))
+    tools <- trimws(tools[!is.na(tools)])
+    tools <- unique(vapply(tools, function(tool) {
+      if (tool %in% known_tools) tool else snake_name(tool, tool)
+    }, character(1), USE.NAMES = FALSE))
+    unknown_tools <- setdiff(tools, known_tools)
+    if (length(unknown_tools)) {
+      cli::cli_warn("Agent {.val {agent_names[[i]]}} uses unknown tool{?s} {.val {unknown_tools}}; dropped.")
+      tools <- setdiff(tools, unknown_tools)
+    }
+
     agents[[agent_names[[i]]]] <- list(
       name = agent_names[[i]],
       instruction = text_field(row$instruction, "You are a helpful assistant."),
@@ -682,6 +1057,7 @@ normalize_blueprint <- function(raw, model_labels) {
       model = model,
       effort = effort,
       budget = budget,
+      tools = tools,
       depends_on = deps,
       reason = text_field(row$reason)
     )
@@ -695,10 +1071,31 @@ normalize_blueprint <- function(raw, model_labels) {
       priority = priority,
       rationale = text_field(raw$rationale),
       agents = agents,
+      new_tools = unname(new_tools[names(new_tools) %in% unlist(lapply(agents, `[[`, "tools"))]),
       stages = blueprint_stages(agents)
     ),
     class = "mini007_blueprint"
   )
+}
+
+# The new tools proposed by the LLM, keyed by snake_case name, leaving out
+# those that are already in the toolbox.
+normalize_new_tools <- function(raw_tools, tool_names) {
+  rows <- spec_rows(raw_tools)
+  tools <- list()
+  for (i in seq_along(rows)) {
+    row <- rows[[i]]
+    name <- text_field(row$name)
+    if (!name %in% tool_names) name <- snake_name(name, paste0("tool_", i))
+    if (name %in% c(tool_names, names(tools))) next
+    tools[[name]] <- list(
+      name = name,
+      description = text_field(row$description),
+      arguments = text_field(row$arguments),
+      returns = text_field(row$returns)
+    )
+  }
+  tools
 }
 
 # Groups agents into stages: each stage holds the agents whose dependencies

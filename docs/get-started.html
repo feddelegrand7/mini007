@@ -317,6 +317,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <a class="dropdown-item" href="./router.html">
  <span class="dropdown-text">RouterAgent</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="./architect.html">
+ <span class="dropdown-text">ArchitectAgent</span></a>
+  </li>  
     </ul>
   </li>
   <li class="nav-item dropdown ">
@@ -387,6 +391,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#reactagent" id="toc-reactagent" class="nav-link" data-scroll-target="#reactagent"><code>ReActAgent</code></a></li>
   <li><a href="#leadagent" id="toc-leadagent" class="nav-link" data-scroll-target="#leadagent"><code>LeadAgent</code></a></li>
   <li><a href="#routeragent" id="toc-routeragent" class="nav-link" data-scroll-target="#routeragent"><code>RouterAgent</code></a></li>
+  <li><a href="#architectagent" id="toc-architectagent" class="nav-link" data-scroll-target="#architectagent"><code>ArchitectAgent</code></a></li>
   <li><a href="#workflow" id="toc-workflow" class="nav-link" data-scroll-target="#workflow"><code>Workflow</code></a></li>
   <li><a href="#streaming" id="toc-streaming" class="nav-link" data-scroll-target="#streaming">Streaming</a></li>
   </ul></li>
@@ -419,7 +424,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <section id="overview" class="level2">
 <h2 class="anchored" data-anchor-id="overview">Overview</h2>
-<p><code>mini007</code> is a lightweight and extensible R framework for building multi-agent AI systems. It provides five complementary classes that can be used independently or combined to tackle complex tasks that benefit from specialised, collaborating LLM workers:</p>
+<p><code>mini007</code> is a lightweight and extensible R framework for building multi-agent AI systems. It provides six complementary classes that can be used independently or combined to tackle complex tasks that benefit from specialised, collaborating LLM workers:</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 25%">
@@ -449,6 +454,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Sends each request, whole, to the one agent best suited to it</td>
 </tr>
 <tr class="odd">
+<td><code>ArchitectAgent</code></td>
+<td>Interviews you, then designs and builds the agents and the workflow you need</td>
+</tr>
+<tr class="even">
 <td><code>Workflow</code></td>
 <td>A pipeline of stations and routes whose order you control</td>
 </tr>
@@ -465,6 +474,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>⚙️ <strong>Task decomposition</strong>: <code>LeadAgent</code> automatically splits a complex prompt into subtasks and delegates each one to the most suitable agent.</li>
 <li>🔁 <strong>Reasoning with tools</strong>: <code>ReActAgent</code> alternates thinking, tool calls and observations until it can answer, and keeps a trace of every step.</li>
 <li>🧭 <strong>Routing</strong>: <code>RouterAgent</code> hands each request to the one agent that fits it and tells you why it chose that agent.</li>
+<li>🏗️ <strong>Design by interview</strong>: <code>ArchitectAgent</code> asks what you need, then picks the agents, their models, effort levels and tools (writing new ones when needed), and what runs in parallel, and builds the workflow.</li>
 <li>🔀 <strong>Sequential pipelines</strong>: <code>Workflow</code> gives you explicit control over execution order, branching logic, and which handler runs at each step.</li>
 <li>💾 <strong>Caching</strong>: workflow station results are cached by input so subsequent runs skip redundant LLM calls.</li>
 <li>🔧 <strong>Tool support</strong>: register <code>ellmer</code> tools on any agent, or generate new ones from a natural-language description.</li>
@@ -753,44 +763,102 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 <hr>
 </section>
+<section id="architectagent" class="level3">
+<h3 class="anchored" data-anchor-id="architectagent"><code>ArchitectAgent</code></h3>
+<p>An <code>ArchitectAgent</code> designs the team for you. It interviews you about the task, the output, what matters most (cost, reliability, speed or a balance), which of your models to use and how many agents you want. Then it drafts a blueprint: each agent’s system prompt, model, effort level and tools, and which agents can run in parallel. It assigns the tools you give it and, when none fits, writes new ones, showing you their code first. Once you approve it, it builds the <code>Workflow</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>architect <span class="ot">&lt;-</span> ArchitectAgent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">name       =</span> <span class="st">"architect"</span>,</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object =</span> llm,</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">models     =</span> <span class="fu">list</span>(</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"gpt-4.1-mini"</span> <span class="ot">=</span> ellmer<span class="sc">::</span><span class="fu">chat_openai</span>(<span class="at">model =</span> <span class="st">"gpt-4.1-mini"</span>, <span class="at">echo =</span> <span class="st">"none"</span>),</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"gpt-4.1"</span>      <span class="ot">=</span> ellmer<span class="sc">::</span><span class="fu">chat_openai</span>(<span class="at">model =</span> <span class="st">"gpt-4.1"</span>, <span class="at">echo =</span> <span class="st">"none"</span>)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Asks its questions in the console, shows the blueprint, then builds it</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>wf <span class="ot">&lt;-</span> architect<span class="sc">$</span><span class="fu">design</span>(<span class="st">"Write a visitor's guide for any Algerian heritage site."</span>)</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">run</span>(<span class="st">"Timgad"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Notable methods:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>$design(goal)</code></td>
+<td>Interview, draft the blueprint, confirm it, and build the workflow</td>
+</tr>
+<tr class="even">
+<td><code>$interview(goal)</code></td>
+<td>Ask the questions, one at a time</td>
+</tr>
+<tr class="odd">
+<td><code>$draft_blueprint()</code></td>
+<td>Design the agents, their models, effort levels, tools and stages</td>
+</tr>
+<tr class="even">
+<td><code>$write_tools()</code></td>
+<td>Write the code of the new tools the blueprint needs</td>
+</tr>
+<tr class="odd">
+<td><code>$revise(feedback)</code></td>
+<td>Change the blueprint following your feedback</td>
+</tr>
+<tr class="even">
+<td><code>$build()</code></td>
+<td>Create the agents and return the <code>Workflow</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+</section>
 <section id="workflow" class="level3">
 <h3 class="anchored" data-anchor-id="workflow"><code>Workflow</code></h3>
 <p>A <code>Workflow</code> is a predefined, sequential pipeline of <strong>Stations</strong> connected by <strong>Routes</strong>. Each Station’s output feeds directly into the next one’s input. You decide the order, the branching conditions, and what runs at each step — the handler can be an <code>Agent</code>, a <code>WorkflowAgent</code>, or a plain R function.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plain R function as a station — no LLM needed</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>clean <span class="ot">&lt;-</span> <span class="cf">function</span>(text) <span class="fu">trimws</span>(<span class="fu">gsub</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">s+"</span>, <span class="st">" "</span>, text))</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>wf <span class="ot">&lt;-</span> Workflow<span class="sc">$</span><span class="fu">new</span>(<span class="at">name =</span> <span class="st">"article-pipeline"</span>, <span class="at">use_cache =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"clean"</span>,    clean)</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"write"</span>,    Agent<span class="sc">$</span><span class="fu">new</span>(</span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"writer"</span>,</span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Turn the notes you receive into an engaging paragraph."</span>,</span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>))</span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"edit"</span>,     Agent<span class="sc">$</span><span class="fu">new</span>(</span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"editor"</span>,</span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Polish the paragraph for grammar and conciseness."</span>,</span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>))</span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"clean"</span>, <span class="st">"write"</span>)</span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"write"</span>, <span class="st">"edit"</span>)</span>
-<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">run</span>(<span class="st">"  Tassili n'Ajjer:   rock  art,   sandstone   forests  "</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plain R function as a station — no LLM needed</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>clean <span class="ot">&lt;-</span> <span class="cf">function</span>(text) <span class="fu">trimws</span>(<span class="fu">gsub</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">s+"</span>, <span class="st">" "</span>, text))</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>wf <span class="ot">&lt;-</span> Workflow<span class="sc">$</span><span class="fu">new</span>(<span class="at">name =</span> <span class="st">"article-pipeline"</span>, <span class="at">use_cache =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"clean"</span>,    clean)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"write"</span>,    Agent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"writer"</span>,</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Turn the notes you receive into an engaging paragraph."</span>,</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>))</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"edit"</span>,     Agent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"editor"</span>,</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Polish the paragraph for grammar and conciseness."</span>,</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>))</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"clean"</span>, <span class="st">"write"</span>)</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"write"</span>, <span class="st">"edit"</span>)</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">run</span>(<span class="st">"  Tassili n'Ajjer:   rock  art,   sandstone   forests  "</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Routes can carry a condition function to create branching pipelines:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">from      =</span> <span class="st">"classify"</span>,</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">to        =</span> <span class="st">"positive_reply"</span>,</span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">condition =</span> <span class="cf">function</span>(out) <span class="fu">grepl</span>(<span class="st">"positive"</span>, <span class="fu">tolower</span>(out))</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">from      =</span> <span class="st">"classify"</span>,</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">to        =</span> <span class="st">"positive_reply"</span>,</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">condition =</span> <span class="cf">function</span>(out) <span class="fu">grepl</span>(<span class="st">"positive"</span>, <span class="fu">tolower</span>(out))</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>A finished <code>Workflow</code> can be wrapped as a <code>WorkflowAgent</code> and registered with a <code>LeadAgent</code> or nested inside another <code>Workflow</code>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>wa <span class="ot">&lt;-</span> wf<span class="sc">$</span><span class="fu">as_agent</span>(<span class="at">name =</span> <span class="st">"article_agent"</span>)</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>lead<span class="sc">$</span><span class="fu">register_agents</span>(<span class="fu">list</span>(wa))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>wa <span class="ot">&lt;-</span> wf<span class="sc">$</span><span class="fu">as_agent</span>(<span class="at">name =</span> <span class="st">"article_agent"</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>lead<span class="sc">$</span><span class="fu">register_agents</span>(<span class="fu">list</span>(wa))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Notable methods:</p>
 <table class="caption-top table">
@@ -844,12 +912,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h3 class="anchored" data-anchor-id="streaming">Streaming</h3>
 <p>Every <code>Agent</code>, <code>ReActAgent</code>, <code>LeadAgent</code>, <code>RouterAgent</code> and <code>Workflow</code> can stream its progress. With <code>stream = TRUE</code>, tokens are printed as they are generated; with an <code>on_event</code> callback you receive typed events (token deltas, tool calls, station and task progress, HITL requests), including those of nested agents. The return value is the same as without streaming.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>researcher<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Describe the Roman ruins of Timgad in two sentences."</span>, <span class="at">stream =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">run</span>(<span class="st">"Tassili n'Ajjer rock art"</span>, <span class="at">on_event =</span> <span class="cf">function</span>(event) {</span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (event<span class="sc">$</span>type <span class="sc">==</span> <span class="st">"station_started"</span>) <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">&gt;"</span>, event<span class="sc">$</span>data<span class="sc">$</span>station, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (event<span class="sc">$</span>type <span class="sc">==</span> <span class="st">"text_delta"</span>) <span class="fu">cat</span>(event<span class="sc">$</span>text)</span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>researcher<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Describe the Roman ruins of Timgad in two sentences."</span>, <span class="at">stream =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">run</span>(<span class="st">"Tassili n'Ajjer rock art"</span>, <span class="at">on_event =</span> <span class="cf">function</span>(event) {</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (event<span class="sc">$</span>type <span class="sc">==</span> <span class="st">"station_started"</span>) <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">&gt;"</span>, event<span class="sc">$</span>data<span class="sc">$</span>station, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (event<span class="sc">$</span>type <span class="sc">==</span> <span class="st">"text_delta"</span>) <span class="fu">cat</span>(event<span class="sc">$</span>text)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 </section>
@@ -861,6 +929,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>ReActAgent</strong> — agents that think, call tools and observe in a loop until they can answer.</li>
 <li><strong>LeadAgent</strong> — multi-agent orchestration, broadcasting, HITL, and agent dialog.</li>
 <li><strong>RouterAgent</strong> — send each request, whole, to the one agent best suited to it.</li>
+<li><strong>ArchitectAgent</strong> — describe what you need, answer a few questions, and get the agents and workflow built for you.</li>
 <li><strong>Tools</strong> — building and registering custom tools.</li>
 <li><strong>Workflow</strong> — sequential pipelines, conditional routing, caching, and nesting.</li>
 <li><strong>Streaming</strong> — real-time tokens, tool calls, and progress events for agents, workflows, and lead agents.</li>

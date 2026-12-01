@@ -15,6 +15,7 @@
 ^leadagent\.qmd$
 ^react\.qmd$
 ^router\.qmd$
+^architect\.qmd$
 ^\.quarto$
 ^styles\.css$
 ^testing\.qmd$

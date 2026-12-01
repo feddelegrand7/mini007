@@ -9,11 +9,18 @@
   review step, parallelism), shows a blueprint, revises it on your feedback
   and builds it once you approve.
 - The blueprint gives each agent a system prompt, a task, one of the models
-  you passed in `models`, an effort level (`"low"`, `"medium"` or `"high"`)
-  and the agents whose results it needs. Agents that do not depend on each
-  other share a stage and run as a parallel group.
+  you passed in `models`, an effort level (`"low"`, `"medium"` or `"high"`),
+  its tools and the agents whose results it needs. Agents that do not
+  depend on each other share a stage and run as a parallel group.
+- Tools: the architect assigns the ellmer tools you pass in `toolbox`, and
+  when none fits a need it proposes a new tool and writes its R code.
+  `$design()` shows the code and asks before running it; code that fails to
+  run is rewritten with the error. Agents with tools are built as
+  `ReActAgent`s, and created tools join the toolbox for later designs.
+  `allow_new_tools = FALSE` restricts the architect to your toolbox.
 - The steps are also available one by one: `$interview()`,
-  `$draft_blueprint()`, `$revise(feedback)` and `$build(parallel = TRUE)`.
+  `$draft_blueprint()`, `$revise(feedback)`, `$write_tools()` and
+  `$build(parallel = TRUE)`.
   The questions go through `ask`, a `function(question, options)`, so they
   can come from somewhere other than the console.
 

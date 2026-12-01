@@ -15,9 +15,9 @@ format:
   <div class="m7-field" aria-hidden="true"></div>
   <svg class="m7-net" viewBox="0 0 1440 880" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="m7-mesh"><line x1="100" y1="170" x2="230" y2="110"/><line x1="80" y1="480" x2="330" y2="620"/><line x1="1340" y1="300" x2="1300" y2="140"/><line x1="1350" y1="730" x2="1220" y2="800"/></g><g class="m7-links"><line x1="250" y1="330" x2="100" y2="170"/><line x1="250" y1="330" x2="230" y2="110"/><line x1="250" y1="330" x2="80" y2="480"/><line x1="250" y1="330" x2="330" y2="620"/><line x1="250" y1="330" x2="170" y2="770"/><line x1="1220" y1="560" x2="1340" y2="300"/><line x1="1220" y1="560" x2="1300" y2="140"/><line x1="1220" y1="560" x2="1350" y2="730"/><line x1="1220" y1="560" x2="1080" y2="680"/><line x1="1220" y1="560" x2="1220" y2="800"/></g><g class="m7-pulses"><line style="animation-delay:-0.00s" x1="250" y1="330" x2="100" y2="170"/><line style="animation-delay:-0.73s" x1="250" y1="330" x2="230" y2="110"/><line style="animation-delay:-1.46s" x1="80" y1="480" x2="250" y2="330"/><line style="animation-delay:-2.19s" x1="250" y1="330" x2="330" y2="620"/><line style="animation-delay:-2.92s" x1="250" y1="330" x2="170" y2="770"/><line style="animation-delay:-0.05s" x1="1340" y1="300" x2="1220" y2="560"/><line style="animation-delay:-0.78s" x1="1220" y1="560" x2="1300" y2="140"/><line style="animation-delay:-1.51s" x1="1220" y1="560" x2="1350" y2="730"/><line style="animation-delay:-2.24s" x1="1080" y1="680" x2="1220" y2="560"/><line style="animation-delay:-2.97s" x1="1220" y1="560" x2="1220" y2="800"/></g><g class="m7-node"><circle cx="100" cy="170" r="5"/><text x="112" y="174">researcher</text></g><g class="m7-node"><circle cx="230" cy="110" r="5"/><text x="242" y="114">writer</text></g><g class="m7-node"><circle cx="80" cy="480" r="5"/><text x="92" y="484">critic</text></g><g class="m7-node"><circle cx="330" cy="620" r="5"/><text x="342" y="624">translator</text></g><g class="m7-node"><circle cx="170" cy="770" r="5"/><text x="182" y="774">coder</text></g><circle class="m7-halo" cx="250" cy="330" r="9"/><g class="m7-node m7-lead"><circle cx="250" cy="330" r="9"/><text x="268" y="335">lead</text></g><g class="m7-node"><circle cx="1340" cy="300" r="5"/><text x="1328" y="304" text-anchor="end">analyst</text></g><g class="m7-node"><circle cx="1300" cy="140" r="5"/><text x="1288" y="144" text-anchor="end">planner</text></g><g class="m7-node"><circle cx="1350" cy="730" r="5"/><text x="1338" y="734" text-anchor="end">reviewer</text></g><g class="m7-node"><circle cx="1080" cy="680" r="5"/><text x="1068" y="684" text-anchor="end">editor</text></g><g class="m7-node"><circle cx="1220" cy="800" r="5"/><text x="1208" y="804" text-anchor="end">fact_checker</text></g><circle class="m7-halo" cx="1220" cy="560" r="9"/><g class="m7-node m7-lead"><circle cx="1220" cy="560" r="9"/><text x="1202" y="565" text-anchor="end">router</text></g></svg>
   <div class="m7-wrap m7-hero-copy">
-    <a class="m7-announce" href="NEWS.html">
+    <a class="m7-announce" href="architect.html">
       <span class="m7-badge">New</span>
-      ReActAgent, RouterAgent and plan-and-execute
+      ArchitectAgent: describe it, get the workflow
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     </a>
     <h1 class="m7-hero-title">Build multi-agent LLM systems in R</h1>
@@ -309,7 +309,7 @@ guide$invoke("Highest mountain in Algeria?")
       </div>
       <nav aria-label="Agents">
         <h3>Agents</h3>
-        <a href="agents.html">Agent</a><a href="react.html">ReActAgent</a><a href="leadagent.html">LeadAgent</a><a href="router.html">RouterAgent</a>
+        <a href="agents.html">Agent</a><a href="react.html">ReActAgent</a><a href="leadagent.html">LeadAgent</a><a href="router.html">RouterAgent</a><a href="architect.html">ArchitectAgent</a>
       </nav>
       <nav aria-label="Guides">
         <h3>Guides</h3>

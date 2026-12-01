@@ -6,8 +6,6 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<link href="./logo.svg" rel="icon" type="image/svg+xml">
-
 
 <title>news – mini007</title>
 <style>
@@ -32,6 +30,7 @@ ul.task-list li input[type="checkbox"] {
 <script src="site_libs/quarto-search/fuse.min.js"></script>
 <script src="site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="./">
+<link href="./logo.svg" rel="icon" type="image/svg+xml">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
 <script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
@@ -283,6 +282,10 @@ ul.task-list li input[type="checkbox"] {
     <a class="dropdown-item" href="./router.html">
  <span class="dropdown-text">RouterAgent</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="./architect.html">
+ <span class="dropdown-text">ArchitectAgent</span></a>
+  </li>  
     </ul>
   </li>
   <li class="nav-item dropdown ">
@@ -368,6 +371,15 @@ ul.task-list li input[type="checkbox"] {
 
 <section id="mini007-development-version" class="level1">
 <h1>mini007 (development version)</h1>
+<section id="designing-workflows" class="level4">
+<h4 class="anchored" data-anchor-id="designing-workflows">Designing workflows</h4>
+<ul>
+<li>New <code>ArchitectAgent</code>: an agent that designs and builds a multi-agent <code>Workflow</code> for you. <code>$design(goal)</code> interviews you one question at a time (the task and its prompts, the expected output, whether cost, reliability or speed matters most, which models to use, how many agents, a budget, a review step, parallelism), shows a blueprint, revises it on your feedback and builds it once you approve.</li>
+<li>The blueprint gives each agent a system prompt, a task, one of the models you passed in <code>models</code>, an effort level (<code>"low"</code>, <code>"medium"</code> or <code>"high"</code>), its tools and the agents whose results it needs. Agents that do not depend on each other share a stage and run as a parallel group.</li>
+<li>Tools: the architect assigns the ellmer tools you pass in <code>toolbox</code>, and when none fits a need it proposes a new tool and writes its R code. <code>$design()</code> shows the code and asks before running it; code that fails to run is rewritten with the error. Agents with tools are built as <code>ReActAgent</code>s, and created tools join the toolbox for later designs. <code>allow_new_tools = FALSE</code> restricts the architect to your toolbox.</li>
+<li>The steps are also available one by one: <code>$interview()</code>, <code>$draft_blueprint()</code>, <code>$revise(feedback)</code>, <code>$write_tools()</code> and <code>$build(parallel = TRUE)</code>. The questions go through <code>ask</code>, a <code>function(question, options)</code>, so they can come from somewhere other than the console.</li>
+</ul>
+</section>
 <section id="plan-and-execute" class="level4">
 <h4 class="anchored" data-anchor-id="plan-and-execute">Plan-and-execute</h4>
 <ul>
@@ -544,6 +556,7 @@ ul.task-list li input[type="checkbox"] {
 </section>
 
 </main> <!-- /main -->
+<script src="chatbot.js" defer=""></script>
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     // Ensure there is a toggle, if there isn't float one in the top right
@@ -962,5 +975,4 @@ ul.task-list li input[type="checkbox"] {
 
 
 
-<script src="chatbot.js" defer></script>
 </body></html>

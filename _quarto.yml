@@ -24,6 +24,8 @@ website:
             href: react.qmd
           - text: RouterAgent
             href: router.qmd
+          - text: ArchitectAgent
+            href: architect.qmd
       - text: Guides
         menu:
           - text: Tools

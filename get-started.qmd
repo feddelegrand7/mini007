@@ -19,7 +19,7 @@ library(mini007)
 ## Overview
 
 `mini007` is a lightweight and extensible R framework for building multi-agent
-AI systems. It provides five complementary classes that can be used
+AI systems. It provides six complementary classes that can be used
 independently or combined to tackle complex tasks that benefit from
 specialised, collaborating LLM workers:
 
@@ -29,6 +29,7 @@ specialised, collaborating LLM workers:
 | `ReActAgent` | Thinks, calls a tool, observes the result, and repeats until it can answer |
 | `LeadAgent` | Splits a complex task into subtasks and delegates each one to the best agent |
 | `RouterAgent` | Sends each request, whole, to the one agent best suited to it |
+| `ArchitectAgent` | Interviews you, then designs and builds the agents and the workflow you need |
 | `Workflow` | A pipeline of stations and routes whose order you control |
 
 > `mini007` relies heavily on the excellent
@@ -45,6 +46,9 @@ specialised, collaborating LLM workers:
   and observations until it can answer, and keeps a trace of every step.
 - 🧭 **Routing**: `RouterAgent` hands each request to the one agent that
   fits it and tells you why it chose that agent.
+- 🏗️ **Design by interview**: `ArchitectAgent` asks what you need, then
+  picks the agents, their models, effort levels and tools (writing new ones
+  when needed), and what runs in parallel, and builds the workflow.
 - 🔀 **Sequential pipelines**: `Workflow` gives you explicit control over
   execution order, branching logic, and which handler runs at each step.
 - 💾 **Caching**: workflow station results are cached by input so subsequent
@@ -254,6 +258,45 @@ Notable methods:
 
 ---
 
+### `ArchitectAgent`
+
+An `ArchitectAgent` designs the team for you. It interviews you about the
+task, the output, what matters most (cost, reliability, speed or a balance),
+which of your models to use and how many agents you want. Then it drafts a
+blueprint: each agent's system prompt, model, effort level and tools, and
+which agents can run in parallel. It assigns the tools you give it and, when
+none fits, writes new ones, showing you their code first. Once you approve
+it, it builds the `Workflow`.
+
+```{r}
+#| eval: false
+architect <- ArchitectAgent$new(
+  name       = "architect",
+  llm_object = llm,
+  models     = list(
+    "gpt-4.1-mini" = ellmer::chat_openai(model = "gpt-4.1-mini", echo = "none"),
+    "gpt-4.1"      = ellmer::chat_openai(model = "gpt-4.1", echo = "none")
+  )
+)
+
+# Asks its questions in the console, shows the blueprint, then builds it
+wf <- architect$design("Write a visitor's guide for any Algerian heritage site.")
+wf$run("Timgad")
+```
+
+Notable methods:
+
+| Method | Purpose |
+|---|---|
+| `$design(goal)` | Interview, draft the blueprint, confirm it, and build the workflow |
+| `$interview(goal)` | Ask the questions, one at a time |
+| `$draft_blueprint()` | Design the agents, their models, effort levels, tools and stages |
+| `$write_tools()` | Write the code of the new tools the blueprint needs |
+| `$revise(feedback)` | Change the blueprint following your feedback |
+| `$build()` | Create the agents and return the `Workflow` |
+
+---
+
 ### `Workflow`
 
 A `Workflow` is a predefined, sequential pipeline of **Stations** connected by
@@ -345,6 +388,7 @@ The **Agents** and **Guides** menus in the top bar lead to every page:
 - **ReActAgent** — agents that think, call tools and observe in a loop until they can answer.
 - **LeadAgent** — multi-agent orchestration, broadcasting, HITL, and agent dialog.
 - **RouterAgent** — send each request, whole, to the one agent best suited to it.
+- **ArchitectAgent** — describe what you need, answer a few questions, and get the agents and workflow built for you.
 - **Tools** — building and registering custom tools.
 - **Workflow** — sequential pipelines, conditional routing, caching, and nesting.
 - **Streaming** — real-time tokens, tool calls, and progress events for agents, workflows, and lead agents.
