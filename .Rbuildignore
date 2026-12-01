@@ -33,3 +33,4 @@
 ^landing\.js$
 ^logo\.svg$
 ^_landing\.html$
+^\.wrangler$

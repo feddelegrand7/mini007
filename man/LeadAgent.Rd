@@ -174,6 +174,15 @@ executing them with `invoke()`, and storing the results in the `agents_interacti
  lead_agent$agents
 
 ## ------------------------------------------------
+## Method `LeadAgent$visualize_plan`
+## ------------------------------------------------
+
+\dontrun{
+ lead_agent$generate_plan("Write a short history of Timgad, then translate it into French")
+ lead_agent$visualize_plan()
+}
+
+## ------------------------------------------------
 ## Method `LeadAgent$invoke`
 ## ------------------------------------------------
 
@@ -840,11 +849,36 @@ Register one or more agents for delegation.
 \if{html}{\out{<a id="method-LeadAgent-visualize_plan"></a>}}
 \if{latex}{\out{\hypertarget{method-LeadAgent-visualize_plan}{}}}
 \subsection{Method \code{visualize_plan()}}{
-Visualizes the orchestration plan
-Each agent node is shown in sequence (left → right), with tooltips showing
-the actual prompt delegated to that agent.
+Draws the plan of the LeadAgent: the request, then one card per step,
+in the order the steps run. Each card shows the agent, its model and
+the subtask it receives (hover a card to read the whole subtask). The
+response of each step is handed to the next one, and the response of
+the last step is the answer. Steps a human reviews (see
+\code{$set_hitl()}) are outlined in amber.
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{LeadAgent$visualize_plan()}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{LeadAgent$visualize_plan(direction = c("LR", "TB"))}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{direction}}{`[character(1)]` `"LR"` (left to right, the default)
+or `"TB"` (top to bottom).}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+A `DiagrammeR` `grViz` htmlwidget.
+}
+\subsection{Examples}{
+\if{html}{\out{<div class="r example copy">}}
+\preformatted{\dontrun{
+ lead_agent$generate_plan("Write a short history of Timgad, then translate it into French")
+ lead_agent$visualize_plan()
+}
+}
+\if{html}{\out{</div>}}
+
 }
 
 }

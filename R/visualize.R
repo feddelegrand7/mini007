@@ -340,3 +340,93 @@ dot_escape <- function(x) {
 }
 
 dot_id <- function(x) paste0('"', dot_escape(x), '"')
+
+# The DOT code behind LeadAgent$visualize_plan(): the request, then one card
+# per step of the plan (the agent, its model and the subtask it receives),
+# in the order they run, each step receiving the previous step's response.
+plan_dot <- function(plan, name, request = NULL, hitl_steps = NULL, direction = "LR") {
+  col <- viz_colors
+  pal <- col$kinds$agent
+  n <- length(plan)
+  ids <- dot_id(paste0("__step_", seq_len(n), "__"))
+
+  node_def <- function(i) {
+    step <- plan[[i]]
+    kind <- paste0("Step ", i, " \u00b7 Agent")
+    model <- step$model_name
+    if (is.character(model) && length(model) == 1L && !is.na(model) && nzchar(model)) {
+      kind <- paste(kind, "\u00b7", model)
+    }
+    hitl <- i %in% hitl_steps
+    rows <- c(
+      html_row(html_escape(kind), size = 9, color = pal$accent),
+      html_row(paste0("<B>", html_escape(step$agent_name), "</B>"), size = 13, color = col$text),
+      html_row(
+        paste(html_escape(wrap_label(step$prompt, 34L, 4L)), collapse = '<BR ALIGN="LEFT"/>'),
+        size = 10, color = col$muted
+      )
+    )
+    if (hitl) {
+      rows <- c(rows, html_row("<B>human review</B>", size = 9, color = col$parallel))
+    }
+    tooltip <- paste0(
+      "Step ", i, ": ", step$agent_name,
+      if (!is.null(model) && !is.na(model)) paste0(" (", model, ")"),
+      "\nSubtask: ", step$prompt,
+      if (hitl) "\nA human reviews the response before the next step."
+    )
+    sprintf(
+      '  %s [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">%s</TABLE>>, style="rounded,filled", fillcolor="%s", color="%s", penwidth=%s, tooltip="%s"]',
+      ids[[i]], paste(rows, collapse = ""), pal$fill,
+      if (hitl) col$parallel else pal$border, if (hitl) 1.8 else 1.2,
+      dot_escape(tooltip)
+    )
+  }
+
+  terminal <- function(id, label, tooltip) {
+    sprintf(
+      '  "%s" [label="%s", shape=box, style="rounded,filled", fillcolor="%s", color="%s", fontcolor="#FFFFFF", fontsize=10, width=0.5, height=0.3, margin="0.1,0.04", tooltip="%s"]',
+      id, label, col$terminal, col$terminal, dot_escape(tooltip)
+    )
+  }
+
+  chain <- c('"__start__"', ids, '"__end__"')
+  # Between two steps, the response of one is handed to the next.
+  labels <- c("", rep(sprintf(', label=" response ", fontcolor="%s"', col$muted), max(n - 1L, 0L)), "")
+  edges <- sprintf('  %s -> %s [color="%s"%s]', chain[-length(chain)], chain[-1L], col$line, labels)
+
+  title_rows <- sprintf(
+    '<TR><TD ALIGN="LEFT"><FONT POINT-SIZE="16" COLOR="%s"><B>%s</B></FONT></TD></TR>',
+    col$text, html_escape(paste0("Plan of ", name))
+  )
+  if (!is.null(request) && length(request) == 1L && nzchar(request)) {
+    title_rows <- c(
+      title_rows,
+      '<TR><TD HEIGHT="6"></TD></TR>',
+      sprintf(
+        '<TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="11" COLOR="%s">%s</FONT></TD></TR>',
+        col$muted,
+        paste(html_escape(wrap_label(paste0("Request: ", request), 90L, 2L)), collapse = '<BR ALIGN="LEFT"/>')
+      )
+    )
+  }
+  title <- paste0(
+    '<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0">',
+    paste(title_rows, collapse = ""),
+    '<TR><TD HEIGHT="10"></TD></TR></TABLE>'
+  )
+
+  paste0(
+    "digraph plan {\n",
+    "  graph [rankdir=", direction, ", label=<", title, ">,",
+    ' labelloc=t, labeljust=l, fontname="Helvetica", nodesep=0.35, ranksep=0.45,',
+    ' pad=0.25, bgcolor="transparent"]\n',
+    '  node [fontname="Helvetica", shape=box, margin="0.16,0.08"]\n',
+    '  edge [fontname="Helvetica", fontsize=9, arrowsize=0.7, penwidth=1.2]\n',
+    terminal("__start__", "Request", "The request the plan answers"), "\n",
+    terminal("__end__", "Answer", "The response of the last step is the final answer"), "\n",
+    paste(vapply(seq_len(n), node_def, ""), collapse = "\n"), "\n",
+    paste(edges, collapse = "\n"), "\n",
+    "}\n"
+  )
+}

@@ -347,7 +347,7 @@ ul.task-list li input[type="checkbox"] {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#mini007-development-version" id="toc-mini007-development-version" class="nav-link active" data-scroll-target="#mini007-development-version">mini007 (development version)</a></li>
+  <li><a href="#mini007-0.6.0" id="toc-mini007-0.6.0" class="nav-link active" data-scroll-target="#mini007-0.6.0">mini007 0.6.0</a></li>
   <li><a href="#mini007-0.5.0" id="toc-mini007-0.5.0" class="nav-link" data-scroll-target="#mini007-0.5.0">mini007 0.5.0</a></li>
   <li><a href="#mini007-0.4.0" id="toc-mini007-0.4.0" class="nav-link" data-scroll-target="#mini007-0.4.0">mini007 0.4.0</a></li>
   <li><a href="#mini007-0.3.0" id="toc-mini007-0.3.0" class="nav-link" data-scroll-target="#mini007-0.3.0">mini007 0.3.0</a></li>
@@ -369,22 +369,23 @@ ul.task-list li input[type="checkbox"] {
 
 
 
-<section id="mini007-development-version" class="level1">
-<h1>mini007 (development version)</h1>
-<section id="drawing-a-workflow" class="level4">
-<h4 class="anchored" data-anchor-id="drawing-a-workflow">Drawing a workflow</h4>
+<section id="mini007-0.6.0" class="level1">
+<h1>mini007 0.6.0</h1>
+<section id="drawing-workflows-and-plans" class="level4">
+<h4 class="anchored" data-anchor-id="drawing-workflows-and-plans">Drawing workflows and plans</h4>
 <ul>
 <li><code>Workflow$visualize()</code> has a new look. It is drawn left to right (<code>$visualize("TB")</code> for top to bottom), each Station is a card showing what runs it (an Agent and its model, a wrapped Workflow or a function), its description, retries and fallback, and the run’s <strong>Start</strong> and <strong>End</strong> are shown.</li>
 <li>Conditional Routes show their condition’s code, or the new <code>label</code> argument of <code>$add_route()</code>, and the Route taken when no condition matches is labelled “otherwise”.</li>
 <li>Parallel groups are drawn in a box, with a merge point before the next Station; the Routes of the Station that starts a group, which are never followed, are no longer drawn as if they were.</li>
 <li>The issues <code>$validate()</code> reports are shown on the graph: Stations that never run, loops the run can never leave, and Routes that are never followed.</li>
 <li>Fix: names, descriptions and conditions with an apostrophe or a double quote no longer break the graph.</li>
+<li><code>LeadAgent$visualize_plan()</code> has the same look: the request, then one card per step (the agent, its model and its subtask, in full when hovered), linked by the response each step hands to the next, then the answer. Steps a human reviews (<code>$set_hitl()</code>) are outlined in amber, and <code>$visualize_plan("TB")</code> draws the plan top to bottom. Subtasks with an apostrophe no longer break the graph.</li>
 </ul>
 </section>
 <section id="fixes-and-tests" class="level4">
 <h4 class="anchored" data-anchor-id="fixes-and-tests">Fixes and tests</h4>
 <ul>
-<li><p><code>LeadAgent</code> no longer splits a simple request into many subtasks for the same agent: “What are the dangers for polar bears?” used to become up to eight research subtasks, and is now one. A new subtask starts only when the work moves to another agent or needs the result of a previous step. The planner now sees the registered agents (names and instructions), and it no longer answers a question itself instead of planning it.</p></li>
+<li><p><code>LeadAgent</code> no longer splits a simple request into many subtasks for the same agent: a single question, such as “What are the dangers threatening the Barbary macaque in Algeria?”, could become up to eight research subtasks, and is now one. A new subtask starts only when the work moves to another agent or needs the result of a previous step. The planner now sees the registered agents (names and instructions), and it no longer answers a question itself instead of planning it.</p></li>
 <li><p>Fix: when the code run by <code>Agent$generate_execute_r_code()</code> fails, the error message is now kept in <code>execution_error</code>. It used to be lost.</p></li>
 <li><p>The tests now run in <code>R CMD check</code> and with covr (the package had no <code>tests/testthat.R</code>), and new tests bring coverage above 90%.</p></li>
 </ul>

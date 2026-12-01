@@ -509,6 +509,47 @@ test_that("visualize_plan DOT output contains agent names", {
   expect_true(grepl("writer", dot))
 })
 
+test_that("visualize_plan() draws the request, the steps in order and the answer", {
+  lead <- LeadAgent$new(name = "Leader", llm_object = ProgrammableChat$new())
+  lead$plan <- list(
+    list(agent_id = "id1", agent_name = "historian", model_name = "gpt-4.1-mini",
+         prompt = "Tell the story of the Casbah of Algiers"),
+    list(agent_id = "id2", agent_name = "translator", model_name = "gpt-4.1",
+         prompt = "Translate it into Tamazight")
+  )
+  lead$prompt_for_plan <- "Tell the story of the Casbah, then translate it"
+  lead$hitl_steps <- 2L
+
+  dot <- lead$visualize_plan()$x$diagram
+  expect_match(dot, "rankdir=LR", fixed = TRUE)
+  expect_match(dot, "Plan of Leader", fixed = TRUE)
+  expect_match(dot, "Request: Tell the story of the Casbah, then translate it", fixed = TRUE)
+  expect_match(dot, "Step 1 \u00b7 Agent \u00b7 gpt-4.1-mini", fixed = TRUE)
+  expect_match(dot, "Step 2 \u00b7 Agent \u00b7 gpt-4.1", fixed = TRUE)
+  expect_match(dot, '"__start__" -> "__step_1__"', fixed = TRUE)
+  expect_match(dot, '"__step_1__" -> "__step_2__" [color="#64748B", label=" response "', fixed = TRUE)
+  expect_match(dot, '"__step_2__" -> "__end__"', fixed = TRUE)
+  expect_match(dot, "human review", fixed = TRUE)
+  expect_equal(lengths(regmatches(dot, gregexpr("<B>human review</B>", dot, fixed = TRUE))), 1L)
+
+  expect_match(lead$visualize_plan("TB")$x$diagram, "rankdir=TB", fixed = TRUE)
+  expect_error(lead$visualize_plan("RL"))
+})
+
+test_that("visualize_plan() escapes quotes and keeps the whole subtask in the tooltip", {
+  lead <- LeadAgent$new(name = "Leader", llm_object = ProgrammableChat$new())
+  long <- paste("Describe the \"Martyrs' Memorial\" of Algiers <Maqam Echahid>",
+                "with its history, its architecture and the museum under it in detail")
+  lead$plan <- list(list(agent_id = "id1", agent_name = "guide", model_name = NA, prompt = long))
+
+  dot <- lead$visualize_plan()$x$diagram
+  expect_false(grepl("'", dot, fixed = TRUE))
+  expect_match(dot, "&lt;Maqam Echahid&gt;", fixed = TRUE)
+  expect_match(dot, "museum under it in detail", fixed = TRUE)
+  expect_match(dot, "Step 1 \u00b7 Agent<", fixed = TRUE)
+  expect_false(grepl("Request:", dot, fixed = TRUE))
+})
+
 # ── invoke: guard clauses ───────────────────────────────────────────────────
 
 test_that("invoke errors when no agents are registered", {

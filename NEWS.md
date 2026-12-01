@@ -1,6 +1,6 @@
-# mini007 (development version)
+# mini007 0.6.0
 
-#### Drawing a workflow
+#### Drawing workflows and plans
 
 - `Workflow$visualize()` has a new look. It is drawn left to right
   (`$visualize("TB")` for top to bottom), each Station is a card showing
@@ -18,12 +18,19 @@
   followed.
 - Fix: names, descriptions and conditions with an apostrophe or a double
   quote no longer break the graph.
+- `LeadAgent$visualize_plan()` has the same look: the request, then one
+  card per step (the agent, its model and its subtask, in full when
+  hovered), linked by the response each step hands to the next, then the
+  answer. Steps a human reviews (`$set_hitl()`) are outlined in amber, and
+  `$visualize_plan("TB")` draws the plan top to bottom. Subtasks with an
+  apostrophe no longer break the graph.
 
 #### Fixes and tests
 
 - `LeadAgent` no longer splits a simple request into many subtasks for the
-  same agent: "What are the dangers for polar bears?" used to become up to
-  eight research subtasks, and is now one. A new subtask starts only when
+  same agent: a single question, such as "What are the dangers threatening
+  the Barbary macaque in Algeria?", could become up to eight research
+  subtasks, and is now one. A new subtask starts only when
   the work moves to another agent or needs the result of a previous step.
   The planner now sees the registered agents (names and instructions), and
   it no longer answers a question itself instead of planning it.

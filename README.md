@@ -22,7 +22,7 @@ agents, orchestrate them through a lead agent that decomposes and
 delegates complex tasks, and wire them together into explicit sequential
 pipelines called Workflows, all built on top of the excellent
 [`ellmer`](https://ellmer.tidyverse.org/) package and compatible with
-any chat model it supports. 
+any chat model it supports.
 
 The documentation is available [here](https://mini007.com/).
 

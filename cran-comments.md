@@ -1,3 +1,14 @@
+── R CMD check results ──────────── mini007 0.6.0 ────
+Duration: 27.6s
+
+❯ checking for future file timestamps ... NOTE
+  unable to verify current time
+
+0 errors ✔ | 0 warnings ✔ | 1 note ✖
+
+The note comes from the machine the check ran on (it could not reach a time
+server), not from the package.
+
 ── R CMD check results ──────────── mini007 0.3.0 ────
 Duration: 9.8s
 

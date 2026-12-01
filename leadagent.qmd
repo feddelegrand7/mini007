@@ -80,7 +80,8 @@ plan
 
 The plan has one subtask for each time the work moves to another agent: here
 the researcher, then the summarizer, then the translator. A simple request,
-such as "What are the dangers for polar bears?", is not split: it is one
+such as "What are the dangers threatening the Barbary macaque in Algeria?",
+is not split: it is one
 subtask, handed once to the most suitable agent. To plan, the `LeadAgent` sees
 the name and instruction of every registered agent.
 
@@ -108,7 +109,13 @@ The above example is extremely simple, the usefulness of `mini007` would shine i
 
 Sometimes, before running your workflow, it is helpful to view the orchestration as a visual diagram, showing the sequence of agents and which prompt each will receive. After generating a plan, you can call `visualize_plan()`:
 
-This function displays the agents in workflow order as labeled boxes. Hovering a box reveals the delegated prompt. The visualization uses the `DiagrammeR` package. If no plan exists, it asks you to generate one first.
+It draws the request, then one card per step, in the order the steps run: the
+agent, its model and the subtask it receives (hover a card to read the whole
+subtask). The response of each step is handed to the next one, and the response
+of the last step is the answer. Steps a human reviews (see `$set_hitl()` below)
+are outlined in amber, and `visualize_plan("TB")` draws the plan top to bottom.
+The visualization uses the `DiagrammeR` package. If no plan exists, it asks you
+to generate one first.
 
 ```{r, eval=TRUE}
 lead_agent$visualize_plan()

@@ -240,40 +240,32 @@ LeadAgent <- R6::R6Class(
     },
 
     #' @description
-    #' Visualizes the orchestration plan
-    #' Each agent node is shown in sequence (left → right), with tooltips showing
-    #' the actual prompt delegated to that agent.
-    visualize_plan = function() {
+    #' Draws the plan of the LeadAgent: the request, then one card per step,
+    #' in the order the steps run. Each card shows the agent, its model and
+    #' the subtask it receives (hover a card to read the whole subtask). The
+    #' response of each step is handed to the next one, and the response of
+    #' the last step is the answer. Steps a human reviews (see
+    #' \code{$set_hitl()}) are outlined in amber.
+    #' @param direction `[character(1)]` `"LR"` (left to right, the default)
+    #'   or `"TB"` (top to bottom).
+    #' @return A `DiagrammeR` `grViz` htmlwidget.
+    #' @examples \dontrun{
+    #'  lead_agent$generate_plan("Write a short history of Timgad, then translate it into French")
+    #'  lead_agent$visualize_plan()
+    #' }
+    visualize_plan = function(direction = c("LR", "TB")) {
 
+      direction <- match.arg(direction)
       plan <- self$plan
 
       if (length(plan) == 0) {
         cli::cli_abort("No plan found, generate one first")
       }
 
-      nodes <- paste0(
-        "A", seq_along(plan),
-        " [label='", vapply(plan, `[[`, "", "agent_name"),
-        "', tooltip='", gsub("'", "\\\\'", vapply(plan, `[[`, "", "prompt")),
-        "', shape=box, style=filled, fillcolor=lightblue, fontname='Helvetica'];"
+      DiagrammeR::grViz(
+        plan_dot(plan, self$name, self$prompt_for_plan, self$hitl_steps, direction),
+        allow_subst = FALSE
       )
-
-      edges <- paste0(
-        "A", seq_len(length(plan) - 1),
-        " -> A", seq_len(length(plan) - 1) + 1,
-        " [arrowhead=normal];"
-      )
-
-      graph_code <- paste0(
-        "digraph workflow {
-      graph [rankdir=LR, splines=true, overlap=false];
-      node [shape=box, style=filled, fillcolor=lightblue, fontname='Helvetica', fontsize=12];
-      edge [color=gray50, arrowsize=0.8];
-      ", paste(c(nodes, edges), collapse = "\n"), "
-    }"
-      )
-
-      DiagrammeR::grViz(graph_code)
     },
 
     #' @description

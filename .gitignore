@@ -7,3 +7,4 @@ README_cache/
 
 /.quarto/
 **/*.quarto_ipynb
+.wrangler/
