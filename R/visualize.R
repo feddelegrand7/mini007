@@ -193,16 +193,31 @@ workflow_dot <- function(stations, routes, groups, entry, name,
     )
   }
 
-  title <- paste0('<FONT POINT-SIZE="16" COLOR="', col$text, '"><B>', html_escape(name), "</B></FONT>")
+  # The title is a table, so that the space under the name can be set.
+  title_rows <- sprintf(
+    '<TR><TD ALIGN="LEFT"><FONT POINT-SIZE="16" COLOR="%s"><B>%s</B></FONT></TD></TR>',
+    col$text, html_escape(name)
+  )
   if (!is.null(description) && nzchar(description)) {
-    title <- paste0(title, '<BR ALIGN="LEFT"/><FONT POINT-SIZE="11" COLOR="', col$muted, '">',
-                    paste(html_escape(wrap_label(description, 90L, 2L)), collapse = '<BR ALIGN="LEFT"/>'),
-                    "</FONT>")
+    title_rows <- c(
+      title_rows,
+      '<TR><TD HEIGHT="6"></TD></TR>',
+      sprintf(
+        '<TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="11" COLOR="%s">%s</FONT></TD></TR>',
+        col$muted,
+        paste(html_escape(wrap_label(description, 90L, 2L)), collapse = '<BR ALIGN="LEFT"/>')
+      )
+    )
   }
+  title <- paste0(
+    '<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0">',
+    paste(title_rows, collapse = ""),
+    '<TR><TD HEIGHT="10"></TD></TR></TABLE>'
+  )
 
   paste0(
     "digraph workflow {\n",
-    "  graph [rankdir=", direction, ', label=<', title, '<BR ALIGN="LEFT"/>>,',
+    "  graph [rankdir=", direction, ", label=<", title, ">,",
     ' labelloc=t, labeljust=l, fontname="Helvetica", nodesep=0.35, ranksep=0.45,',
     ' pad=0.25, bgcolor="transparent"]\n',
     '  node [fontname="Helvetica", shape=box, margin="0.16,0.08"]\n',
