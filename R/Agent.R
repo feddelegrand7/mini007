@@ -405,9 +405,10 @@ Agent <- R6::R6Class(
           cli::cli_alert_success("Code executed successfully")
 
         }, error = function(e) {
-          result$executed <- FALSE
-          result$execution_error <- e$message
-          cli::cli_alert_danger(paste("Execution error:", e$message))
+          # The handler is a function: `<<-` updates the method's `result`.
+          result$executed <<- FALSE
+          result$execution_error <<- conditionMessage(e)
+          cli::cli_alert_danger(paste("Execution error:", conditionMessage(e)))
         })
       }
 

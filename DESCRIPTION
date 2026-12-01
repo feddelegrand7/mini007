@@ -29,4 +29,6 @@ Imports:
     R6 (>= 2.6.1),
     rlang (>= 1.1.6),
     uuid (>= 1.2.0)
+Suggests:
+    testthat (>= 3.0.0)
 RoxygenNote: 7.3.2

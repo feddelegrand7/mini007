@@ -381,6 +381,13 @@ ul.task-list li input[type="checkbox"] {
 <li>Fix: names, descriptions and conditions with an apostrophe or a double quote no longer break the graph.</li>
 </ul>
 </section>
+<section id="fixes-and-tests" class="level4">
+<h4 class="anchored" data-anchor-id="fixes-and-tests">Fixes and tests</h4>
+<ul>
+<li>Fix: when the code run by <code>Agent$generate_execute_r_code()</code> fails, the error message is now kept in <code>execution_error</code>. It used to be lost.</li>
+<li>The tests now run in <code>R CMD check</code> and with covr (the package had no <code>tests/testthat.R</code>), and new tests bring coverage above 90%.</li>
+</ul>
+</section>
 <section id="checking-a-workflow" class="level4">
 <h4 class="anchored" data-anchor-id="checking-a-workflow">Checking a workflow</h4>
 <ul>

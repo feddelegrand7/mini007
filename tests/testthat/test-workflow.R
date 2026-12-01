@@ -1319,3 +1319,25 @@ test_that("retry succeeds before fallback when handler eventually recovers", {
   expect_equal(wf$run("in"), "recovered")
   expect_false(fallback_called)
 })
+
+# ── printing a pending HITL request ──────────────────────────────────────────
+
+test_that("a pending HITL request prints its step, station, input and proposed output", {
+  wf <- Workflow$new("W")
+  suppressMessages({
+    wf$add_station("greet", function(x) paste("Marhaba,", x))
+    wf$set_hitl(1L, mode = "pause")
+  })
+  pending <- suppressMessages(wf$run("Annaba"))
+  expect_true(is_pending(pending))
+  expect_false(is_pending("Annaba"))
+
+  printed <- cli::cli_fmt(out <- withVisible(print(pending)))
+  expect_false(out$visible)
+  expect_identical(out$value, pending)
+  printed <- paste(printed, collapse = "\n")
+  expect_match(printed, "step 1", fixed = TRUE)
+  expect_match(printed, "greet", fixed = TRUE)
+  expect_match(printed, "Marhaba, Annaba", fixed = TRUE)
+  expect_match(printed, pending$request_id, fixed = TRUE)
+})

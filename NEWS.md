@@ -19,6 +19,13 @@
 - Fix: names, descriptions and conditions with an apostrophe or a double
   quote no longer break the graph.
 
+#### Fixes and tests
+
+- Fix: when the code run by `Agent$generate_execute_r_code()` fails, the
+  error message is now kept in `execution_error`. It used to be lost.
+- The tests now run in `R CMD check` and with covr (the package had no
+  `tests/testthat.R`), and new tests bring coverage above 90%.
+
 #### Checking a workflow
 
 - `Workflow$validate()` checks a workflow without running it: loops the

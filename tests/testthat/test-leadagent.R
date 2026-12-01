@@ -724,3 +724,163 @@ test_that("LeadAgent fields exist after initialization", {
   expect_true(exists(quote(dialog_history), where = lead))
   expect_true(exists(quote(broadcast_history), where = lead))
 })
+
+# ── generate_plan ───────────────────────────────────────────────────────────
+
+# Sub-agents with an instruction, for the planning and dialog tests.
+MockSubAgent$set("public", "instruction", NULL)
+
+lead_with_agents <- function(...) {
+  mock_chat <- ProgrammableChat$new()
+  mock_chat$enqueue_responses(...)
+  lead <- LeadAgent$new(name = "Leader", llm_object = mock_chat)
+  a1 <- MockSubAgent$new("historian", "id1", "The Casbah dates from the Ottoman era.")
+  a2 <- MockSubAgent$new("translator", "id2", "La Casbah date de l'epoque ottomane.")
+  a1$instruction <- "You know the history of Algiers."
+  a2$instruction <- "You translate into French."
+  suppressMessages(lead$register_agents(list(a1, a2)))
+  list(lead = lead, a1 = a1, a2 = a2, chat = mock_chat)
+}
+
+
+test_that("generate_plan splits the prompt into tasks and matches an agent to each", {
+  s <- lead_with_agents(
+    "Write the history of the Casbah\n\n  Translate it into French  \n",
+    "id1",
+    " id2 "
+  )
+  plan <- suppressMessages(s$lead$generate_plan("History of the Casbah, in French"))
+
+  expect_length(plan, 2)
+  expect_equal(plan[[1]]$agent_id, "id1")
+  expect_equal(plan[[1]]$agent_name, "historian")
+  expect_equal(plan[[1]]$prompt, "Write the history of the Casbah")
+  expect_equal(plan[[2]]$agent_name, "translator")
+  expect_equal(plan[[2]]$prompt, "Translate it into French")
+  expect_identical(s$lead$plan, plan)
+  expect_equal(s$lead$prompt_for_plan, "History of the Casbah, in French")
+  expect_equal(s$lead$agents_for_plan, c("historian", "translator"))
+})
+
+test_that("generate_plan errors when the LLM names an unknown agent", {
+  s <- lead_with_agents("Write the history of the Casbah", "id-unknown")
+  expect_error(
+    suppressMessages(s$lead$generate_plan("History of the Casbah")),
+    "invalid agent_id"
+  )
+})
+
+test_that("invoke() makes a new plan when the agents changed since the last one", {
+  s <- lead_with_agents("Write the history of the Casbah", "id1")
+  s$lead$prompt_for_plan <- "History of the Casbah"
+  s$lead$agents_for_plan <- c("someone_else")
+  s$lead$plan <- list(list(agent_id = "id2", agent_name = "translator", prompt = "old"))
+
+  result <- suppressMessages(s$lead$invoke("History of the Casbah"))
+
+  expect_equal(result, "The Casbah dates from the Ottoman era.")
+  expect_equal(s$lead$plan[[1]]$agent_name, "historian")
+  expect_length(s$a2$prompts_received, 0)
+})
+
+# ── broadcast ───────────────────────────────────────────────────────────────
+
+test_that("broadcast sends the prompt to every agent and records it", {
+  s <- lead_with_agents()
+  responses <- s$lead$broadcast("Tell me about the Casbah")
+
+  expect_length(responses, 2)
+  expect_equal(responses[[1]]$agent_name, "historian")
+  expect_equal(responses[[2]]$response, "La Casbah date de l'epoque ottomane.")
+  expect_equal(s$a1$prompts_received[[1]], "Tell me about the Casbah")
+  expect_length(s$lead$broadcast_history, 1)
+  expect_equal(s$lead$broadcast_history[[1]]$prompt, "Tell me about the Casbah")
+})
+
+test_that("broadcast(synthesize = TRUE) returns one text with every answer", {
+  s <- lead_with_agents()
+  text <- s$lead$broadcast("Tell me about the Casbah", synthesize = TRUE)
+  expect_type(text, "character")
+  expect_length(text, 1)
+  expect_match(text, "historian answered with The Casbah dates", fixed = TRUE)
+  expect_match(text, "translator answered with La Casbah", fixed = TRUE)
+})
+
+# ── judge_and_choose_best_response ──────────────────────────────────────────
+
+test_that("judge_and_choose_best_response collects proposals and returns the lead's choice", {
+  s <- lead_with_agents("The Casbah dates from the Ottoman era.")
+  result <- s$lead$judge_and_choose_best_response("When was the Casbah built?")
+
+  expect_length(result$proposals, 2)
+  expect_equal(result$proposals[[2]]$agent_name, "translator")
+  expect_equal(result$chosen_response, "The Casbah dates from the Ottoman era.")
+})
+
+# ── agents_dialog ───────────────────────────────────────────────────────────
+
+test_that("agents_dialog stops when the first agent reaches consensus", {
+  s <- lead_with_agents()
+  s$a1$response <- "CONSENSUS: Visit the Casbah in spring."
+  result <- suppressMessages(s$lead$agents_dialog("When to visit?", "id1", "id2", max_iterations = 3))
+
+  expect_true(result$consensus_reached)
+  expect_equal(result$final_response, "Visit the Casbah in spring.")
+  expect_equal(result$iterations_used, 1)
+  expect_length(s$a2$prompts_received, 0)
+  expect_length(s$lead$dialog_history, 1)
+})
+
+test_that("agents_dialog stops when the second agent reaches consensus", {
+  s <- lead_with_agents()
+  s$a1$response <- "Visit in spring."
+  s$a2$response <- "consensus: Spring, early in the morning."
+  result <- suppressMessages(s$lead$agents_dialog("When to visit?", "id1", "id2"))
+
+  expect_true(result$consensus_reached)
+  expect_equal(result$final_response, "Spring, early in the morning.")
+  expect_equal(result$iterations_used, 2)
+  expect_match(s$a2$prompts_received[[1]], "You translate into French.", fixed = TRUE)
+  expect_match(s$a2$prompts_received[[1]], "Visit in spring.", fixed = TRUE)
+})
+
+test_that("agents_dialog lets the lead synthesize an answer without consensus", {
+  s <- lead_with_agents("Spring is the best season to visit the Casbah.")
+  s$a1$response <- "Spring."
+  s$a2$response <- "Autumn."
+  result <- suppressMessages(s$lead$agents_dialog("When to visit?", "id1", "id2", max_iterations = 2))
+
+  expect_false(result$consensus_reached)
+  expect_equal(result$iterations_used, 4)
+  expect_equal(result$final_response, "Spring is the best season to visit the Casbah.")
+  expect_match(s$a1$prompts_received[[2]], "The other agent just proposed:\nAutumn.", fixed = TRUE)
+  expect_equal(result$agent_1_name, "historian")
+  expect_equal(result$agent_2_name, "translator")
+})
+
+# ── invoke: console HITL ────────────────────────────────────────────────────
+
+test_that("invoke() with console-mode HITL choice 3 stops the run", {
+  setup <- setup_lead_with_plan()
+  setup$lead$set_hitl(1)
+  local_mocked_bindings(readline = function(prompt) "3", .package = "base")
+  expect_error(suppressMessages(setup$lead$invoke("do the thing")), "stopped by user")
+  expect_length(setup$a2$prompts_received, 0)
+})
+
+test_that("invoke() with console-mode HITL asks again after an invalid answer", {
+  setup <- setup_lead_with_plan()
+  setup$lead$set_hitl(1)
+  answers <- c("9", "", "1")
+  local_mocked_bindings(
+    readline = function(prompt) {
+      answer <- answers[[1]]
+      answers <<- answers[-1]
+      answer
+    },
+    .package = "base"
+  )
+  expect_message(result <- setup$lead$invoke("do the thing"), "Invalid input")
+  expect_equal(result, "response2")
+  expect_length(answers, 0)
+})
