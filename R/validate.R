@@ -27,38 +27,24 @@ workflow_issues <- function(stations, routes, groups, entry, prefix = "") {
     add("error", "no_stations", character(), "The workflow has no Stations.")
     return(bind_issues(issues))
   }
-  if (is.null(entry)) entry <- names_all[[1L]]
+  flow <- workflow_flow(stations, routes, groups, entry)
+  entry <- flow$entry
+  group_of <- flow$group_of
+  visited <- flow$visited
+  in_groups <- flow$in_groups
+  runs <- union(visited, in_groups)
 
-  # Only the first parallel group from a Station is used.
-  group_of <- list()
-  for (group in groups) {
-    if (is.null(group_of[[group$from]])) {
-      group_of[[group$from]] <- group
-    } else {
-      add("warning", "duplicate_group", group$from, sprintf(
-        "Station '%s' starts several parallel groups; only the first one runs.", group$from
-      ))
-    }
+  for (group in flow$extra_groups) {
+    add("warning", "duplicate_group", group$from, sprintf(
+      "Station '%s' starts several parallel groups; only the first one runs.", group$from
+    ))
   }
 
-  # Where the run can go from each Station, and whether it can stop there.
-  next_of <- list()
-  can_stop <- logical()
   for (name in names_all) {
-    group <- group_of[[name]]
-    if (!is.null(group)) {
-      next_of[[name]] <- if (is.null(group$to)) character() else group$to
-      can_stop[[name]] <- is.null(group$to)
-      next
-    }
-    out <- Filter(function(route) identical(route$from, name), routes)
-    conditional <- Filter(function(route) !is.null(route$condition), out)
-    unconditional <- Filter(function(route) is.null(route$condition), out)
-    targets <- vapply(conditional, function(route) route$to, character(1))
-    if (length(unconditional)) targets <- c(targets, unconditional[[1L]]$to)
-    next_of[[name]] <- unique(targets)
-    can_stop[[name]] <- length(unconditional) == 0L
-
+    if (!is.null(group_of[[name]])) next
+    unconditional <- Filter(
+      function(route) identical(route$from, name) && is.null(route$condition), routes
+    )
     if (length(unconditional) > 1L) {
       ignored <- vapply(unconditional[-1L], function(route) route$to, character(1))
       add("warning", "ignored_route", name, sprintf(
@@ -69,21 +55,7 @@ workflow_issues <- function(stations, routes, groups, entry, prefix = "") {
     }
   }
 
-  # Stations the run can reach as the current Station, and Stations it runs
-  # inside a parallel group.
-  visited <- character()
-  queue <- entry
-  while (length(queue)) {
-    name <- queue[[1L]]
-    queue <- queue[-1L]
-    if (name %in% visited) next
-    visited <- c(visited, name)
-    queue <- c(queue, setdiff(next_of[[name]], visited))
-  }
-  in_groups <- unique(unlist(lapply(visited, function(name) group_of[[name]]$stations)))
-  runs <- union(visited, in_groups)
-
-  never <- setdiff(names_all, union(visited, in_groups))
+  never <- setdiff(names_all, runs)
   if (length(never)) {
     add("warning", "unreachable", never, sprintf(
       "%s never run%s: no Route or parallel group leads to %s from the entry Station '%s'.",
@@ -114,16 +86,7 @@ workflow_issues <- function(stations, routes, groups, entry, prefix = "") {
 
   # Loops with no way out: Stations the run can reach, from which it can
   # never reach a Station where it may stop.
-  can_end <- names(can_stop)[can_stop]
-  repeat {
-    more <- setdiff(
-      names_all[vapply(names_all, function(name) any(next_of[[name]] %in% can_end), logical(1))],
-      can_end
-    )
-    if (!length(more)) break
-    can_end <- c(can_end, more)
-  }
-  stuck <- setdiff(visited, can_end)
+  stuck <- flow$stuck
   if (length(stuck)) {
     add("error", "endless_loop", stuck, sprintf(
       "The run can never end once it reaches %s: every Route leads back into the loop. Add a conditional Route out of it, or remove a Route.",
@@ -145,6 +108,76 @@ workflow_issues <- function(stations, routes, groups, entry, prefix = "") {
   }
 
   bind_issues(issues)
+}
+
+# How the run moves through a Workflow, following the rules of $run():
+# - `entry`: where the run starts;
+# - `group_of`: the parallel group each Station starts (only the first one
+#   from a Station runs), and `extra_groups`, the groups that never run;
+# - `next_of`: the Stations the run can go to from each Station, and
+#   `can_stop`: whether it can stop there;
+# - `visited`: the Stations the run can reach as the current Station, and
+#   `in_groups`: the Stations it runs inside a parallel group;
+# - `stuck`: reachable Stations from which the run can never end.
+workflow_flow <- function(stations, routes, groups, entry) {
+  names_all <- names(stations)
+  if (is.null(entry)) entry <- names_all[[1L]]
+
+  group_of <- list()
+  extra_groups <- list()
+  for (group in groups) {
+    if (is.null(group_of[[group$from]])) {
+      group_of[[group$from]] <- group
+    } else {
+      extra_groups[[length(extra_groups) + 1L]] <- group
+    }
+  }
+
+  next_of <- list()
+  can_stop <- logical()
+  for (name in names_all) {
+    group <- group_of[[name]]
+    if (!is.null(group)) {
+      next_of[[name]] <- if (is.null(group$to)) character() else group$to
+      can_stop[[name]] <- is.null(group$to)
+      next
+    }
+    out <- Filter(function(route) identical(route$from, name), routes)
+    conditional <- Filter(function(route) !is.null(route$condition), out)
+    unconditional <- Filter(function(route) is.null(route$condition), out)
+    targets <- vapply(conditional, function(route) route$to, character(1))
+    if (length(unconditional)) targets <- c(targets, unconditional[[1L]]$to)
+    next_of[[name]] <- unique(targets)
+    can_stop[[name]] <- length(unconditional) == 0L
+  }
+
+  visited <- character()
+  queue <- entry
+  while (length(queue)) {
+    name <- queue[[1L]]
+    queue <- queue[-1L]
+    if (name %in% visited) next
+    visited <- c(visited, name)
+    queue <- c(queue, setdiff(next_of[[name]], visited))
+  }
+  in_groups <- unique(unlist(lapply(visited, function(name) group_of[[name]]$stations)))
+  if (is.null(in_groups)) in_groups <- character()
+
+  can_end <- names(can_stop)[can_stop]
+  repeat {
+    more <- setdiff(
+      names_all[vapply(names_all, function(name) any(next_of[[name]] %in% can_end), logical(1))],
+      can_end
+    )
+    if (!length(more)) break
+    can_end <- c(can_end, more)
+  }
+
+  list(
+    entry = entry, group_of = group_of, extra_groups = extra_groups,
+    next_of = next_of, can_stop = can_stop, visited = visited,
+    in_groups = in_groups, stuck = setdiff(visited, can_end)
+  )
 }
 
 bind_issues <- function(issues) {

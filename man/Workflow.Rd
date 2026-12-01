@@ -32,6 +32,20 @@ wf$add_station("translate", function(x) x)
 wf$add_route("draft", "review")
 wf$add_route("review", "draft")
 wf$validate()
+
+## ------------------------------------------------
+## Method `Workflow$visualize`
+## ------------------------------------------------
+
+wf <- Workflow$new("casbah_guide")
+wf$add_station("draft", function(x) paste("A guide to", x),
+               description = "Draft a guide to the Casbah")
+wf$add_station("review", function(x) x)
+wf$add_station("translate", function(x) x)
+wf$add_route("draft", "review")
+wf$add_route("review", "draft", condition = function(x) grepl("TODO", x))
+wf$add_route("review", "translate")
+wf$visualize()
 }
 \section{Public fields}{
 \if{html}{\out{<div class="r6-fields">}}
@@ -159,7 +173,7 @@ receives the output of the `from` Station and must return `TRUE` or
 the first matching one is followed. If none match, the first
 unconditional route from that Station is used as a default.
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Workflow$add_route(from, to, condition = NULL)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{Workflow$add_route(from, to, condition = NULL, label = NULL)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
@@ -172,6 +186,10 @@ unconditional route from that Station is used as a default.
 \item{\code{condition}}{`[function | NULL]` A function \code{function(output)}
 returning a single logical value. `NULL` means "always follow this
 route" (i.e., unconditional).}
+
+\item{\code{label}}{`[character(1) | NULL]` Optional text shown on the Route
+in \code{$visualize()}. By default a conditional Route shows its
+condition's code.}
 }
 \if{html}{\out{</div>}}
 }
@@ -505,17 +523,55 @@ A `WorkflowAgent` object.
 \if{html}{\out{<a id="method-Workflow-visualize"></a>}}
 \if{latex}{\out{\hypertarget{method-Workflow-visualize}{}}}
 \subsection{Method \code{visualize()}}{
-Render the workflow as a directed graph via DiagrammeR.
+Draw the workflow as a graph.
 
-Stations are shown as rounded boxes. Conditional Routes are shown as
-dashed arrows labelled "cond". The entry Station is marked with a filled
-circle labelled "START".
+Each Station is a card showing its name, what runs it (an Agent and its
+model, a wrapped Workflow, or a function), its description, and its
+retries and fallback. The graph follows the rules of \code{$run()}:
+
+- **Start** leads to the entry Station, and **End** is reached from
+  every Station where the run can stop.
+- Conditional Routes are dashed and labelled with the condition's code
+  (or the `label` given to \code{$add_route()}); the Route taken when
+  no condition matches is labelled "otherwise".
+- Parallel groups are drawn in a box, and their results meet at a
+  merge point before going on.
+- The issues \code{$validate()} reports are shown: Stations that never
+  run are faded, loops the run can never leave are red, and Routes
+  that are never followed are dotted and labelled "ignored".
+
+Hover over a Station to see its description and, for an Agent, its
+instruction.
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Workflow$visualize()}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{Workflow$visualize(direction = c("LR", "TB"))}\if{html}{\out{</div>}}
 }
 
-\subsection{Returns}{
-A `DiagrammeR` / `htmlwidget` object.
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{direction}}{`[character(1)]` `"LR"` (left to right, the default)
+or `"TB"` (top to bottom).}
 }
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+A `grViz` htmlwidget. Its DOT code is in `$x$diagram`.
+}
+\subsection{Examples}{
+\if{html}{\out{<div class="r example copy">}}
+\preformatted{wf <- Workflow$new("casbah_guide")
+wf$add_station("draft", function(x) paste("A guide to", x),
+               description = "Draft a guide to the Casbah")
+wf$add_station("review", function(x) x)
+wf$add_station("translate", function(x) x)
+wf$add_route("draft", "review")
+wf$add_route("review", "draft", condition = function(x) grepl("TODO", x))
+wf$add_route("review", "translate")
+wf$visualize()
+}
+\if{html}{\out{</div>}}
+
+}
+
 }
 }

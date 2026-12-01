@@ -487,6 +487,11 @@ div.sourceCode:hover .code-copy-button,
   background: var(--m7-surface);
 }
 
+/* Workflow graphs use dark text on a transparent background. */
+body.quarto-dark .cell-output-display .grViz {
+  background: #F8FAFC;
+}
+
 /* --------------------------------------------------------------------------
    Blockquotes, callouts and tables
    -------------------------------------------------------------------------- */

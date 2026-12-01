@@ -846,6 +846,9 @@ test_that("WorkflowAgent used as a station handler inside another Workflow", {
 
 # ── visualize ─────────────────────────────────────────────────────────────────
 
+# The DOT code of a workflow's graph.
+dot_of <- function(wf, ...) wf$visualize(...)$x$diagram
+
 test_that("visualize errors when no stations are defined", {
   wf <- Workflow$new("W")
   expect_error(wf$visualize(), "Nothing to visualize")
@@ -863,28 +866,60 @@ test_that("visualize DOT output contains all station names", {
   wf$add_station("alpha", toupper)
   wf$add_station("beta",  tolower)
   wf$add_route("alpha", "beta")
-  g   <- wf$visualize()
-  dot <- g$x$diagram
+  dot <- dot_of(wf)
   expect_true(grepl("alpha", dot))
   expect_true(grepl("beta",  dot))
 })
 
-test_that("visualize DOT output contains a START node", {
-  wf <- Workflow$new("W")
-  wf$add_station("s1", toupper)
-  g   <- wf$visualize()
-  dot <- g$x$diagram
-  expect_true(grepl("START", dot))
-})
-
-test_that("visualize marks conditional routes as dashed", {
+test_that("visualize draws Start before the first Station and End after the last", {
   wf <- Workflow$new("W")
   wf$add_station("s1", toupper)
   wf$add_station("s2", tolower)
-  wf$add_route("s1", "s2", condition = function(x) TRUE)
-  g   <- wf$visualize()
-  dot <- g$x$diagram
-  expect_true(grepl("dashed", dot))
+  wf$add_route("s1", "s2")
+  dot <- dot_of(wf)
+  expect_true(grepl('"__start__" -> "s1"', dot, fixed = TRUE))
+  expect_true(grepl('"s2" -> "__end__"', dot, fixed = TRUE))
+  expect_false(grepl('"s1" -> "__end__"', dot, fixed = TRUE))
+})
+
+test_that("visualize uses explicit entry station for the Start arrow", {
+  wf <- Workflow$new("W")
+  wf$add_station("s1", toupper)
+  wf$add_station("s2", tolower)
+  wf$set_entry("s2")
+  expect_true(grepl('"__start__" -> "s2"', dot_of(wf), fixed = TRUE))
+})
+
+test_that("visualize lays the graph out left to right by default, or top to bottom", {
+  wf <- Workflow$new("W")
+  wf$add_station("s1", toupper)
+  expect_true(grepl("rankdir=LR", dot_of(wf), fixed = TRUE))
+  expect_true(grepl("rankdir=TB", dot_of(wf, "TB"), fixed = TRUE))
+  expect_error(wf$visualize("RL"))
+})
+
+test_that("visualize marks conditional routes as dashed and shows their condition", {
+  wf <- Workflow$new("W")
+  wf$add_station("s1", toupper)
+  wf$add_station("s2", tolower)
+  wf$add_station("s3", tolower)
+  wf$add_route("s1", "s2", condition = function(x) grepl("TODO", x))
+  wf$add_route("s1", "s3")
+  dot <- dot_of(wf)
+  expect_true(grepl('"s1" -> "s2" [^\n]*style=dashed', dot))
+  expect_true(grepl('if grepl(\\"TODO\\", x)', dot, fixed = TRUE))
+  expect_true(grepl('"s1" -> "s3" [^\n]*label=" otherwise "', dot))
+})
+
+test_that("visualize uses the label given to add_route()", {
+  wf <- Workflow$new("W")
+  wf$add_station("s1", toupper)
+  wf$add_station("s2", tolower)
+  wf$add_route("s1", "s2", condition = function(x) nchar(x) > 3, label = "long text")
+  dot <- dot_of(wf)
+  expect_true(grepl(" long text ", dot, fixed = TRUE))
+  expect_false(grepl("nchar", dot, fixed = TRUE))
+  expect_error(wf$add_route("s1", "s2", label = 1))
 })
 
 test_that("visualize unconditional routes have no dashed style", {
@@ -892,27 +927,113 @@ test_that("visualize unconditional routes have no dashed style", {
   wf$add_station("s1", toupper)
   wf$add_station("s2", tolower)
   wf$add_route("s1", "s2")
-  g   <- wf$visualize()
-  dot <- g$x$diagram
-  expect_false(grepl("dashed", dot))
+  expect_false(grepl("dashed", dot_of(wf)))
 })
 
-test_that("visualize includes the workflow name as graph label", {
-  wf <- Workflow$new("SpecialFlowName")
-  wf$add_station("s1", toupper)
-  g   <- wf$visualize()
-  dot <- g$x$diagram
-  expect_true(grepl("SpecialFlowName", dot))
-})
-
-test_that("visualize uses explicit entry station for START arrow", {
+test_that("visualize shows that the run stops when no condition matches", {
   wf <- Workflow$new("W")
   wf$add_station("s1", toupper)
   wf$add_station("s2", tolower)
-  wf$set_entry("s2")
-  g   <- wf$visualize()
-  dot <- g$x$diagram
-  expect_true(grepl('START.*->.*"s2"', dot) || grepl('"START".*->.*"s2"', dot))
+  wf$add_route("s1", "s2", condition = function(x) TRUE)
+  expect_true(grepl('"s1" -> "__end__" [^\n]*otherwise', dot_of(wf)))
+})
+
+test_that("visualize includes the workflow name and description in the title", {
+  wf <- Workflow$new("SpecialFlowName", description = "Guides visitors around Tipaza")
+  wf$add_station("s1", toupper)
+  dot <- dot_of(wf)
+  expect_true(grepl("SpecialFlowName", dot))
+  expect_true(grepl("Guides visitors around Tipaza", dot))
+})
+
+test_that("visualize shows the handler type, model, description, retries and fallback", {
+  ModelAgent <- R6::R6Class("Agent", inherit = MockAgent,
+                            public = list(model_name = "gpt-4.1-mini"))
+  inner <- Workflow$new("inner")
+  suppressMessages({
+    inner$add_station("a", identity)
+    inner_agent <- inner$as_agent()
+  })
+  wf <- Workflow$new("W")
+  wf$add_station("ask", ModelAgent$new(), description = "Ask about Ghardaia",
+                 max_retries = 2, fallback = function(input, error) input)
+  wf$add_station("fn", toupper)
+  wf$add_station("nested", inner_agent)
+  wf$add_route("ask", "fn")
+  wf$add_route("fn", "nested")
+  dot <- dot_of(wf)
+  expect_true(grepl("Agent \u00b7 gpt-4.1-mini", dot, fixed = TRUE))
+  expect_true(grepl("Ask about Ghardaia", dot, fixed = TRUE))
+  expect_true(grepl("2 retries", dot, fixed = TRUE))
+  expect_true(grepl("fallback", dot, fixed = TRUE))
+  expect_true(grepl(">Function<", dot, fixed = TRUE))
+  expect_true(grepl("Workflow \u00b7 1 station<", dot, fixed = TRUE))
+})
+
+test_that("visualize shows a function that calls one agent as that agent", {
+  ModelAgent <- R6::R6Class("Agent", inherit = MockAgent,
+                            public = list(model_name = "gpt-4.1"))
+  make_handler <- function(agent) function(x) agent$invoke(x)
+  wf <- Workflow$new("W")
+  wf$add_station("write", make_handler(ModelAgent$new()))
+  wf$add_station("plain", function(x) x)
+  dot <- dot_of(wf)
+  expect_true(grepl("Agent \u00b7 gpt-4.1<", dot, fixed = TRUE))
+  expect_true(grepl(">Function<", dot, fixed = TRUE))
+})
+
+test_that("visualize draws a parallel group in a box with a merge point", {
+  wf <- Workflow$new("W")
+  for (s in c("in", "p1", "p2", "out")) wf$add_station(s, identity)
+  wf$add_parallel_group("in", c("p1", "p2"), "out")
+  dot <- dot_of(wf)
+  expect_true(grepl("subgraph cluster_parallel_1", dot, fixed = TRUE))
+  expect_true(grepl('"in" -> "p1"', dot, fixed = TRUE))
+  expect_true(grepl('"p2" -> "__merge_1__"', dot, fixed = TRUE))
+  expect_true(grepl('"__merge_1__" -> "out"', dot, fixed = TRUE))
+  expect_true(grepl('"out" -> "__end__"', dot, fixed = TRUE))
+  expect_false(grepl('"p1" -> "__end__"', dot, fixed = TRUE))
+})
+
+test_that("visualize ends a parallel group without a successor at End", {
+  wf <- Workflow$new("W")
+  for (s in c("in", "p1", "p2")) wf$add_station(s, identity)
+  wf$add_parallel_group("in", c("p1", "p2"))
+  expect_true(grepl('"__merge_1__" -> "__end__"', dot_of(wf), fixed = TRUE))
+})
+
+test_that("visualize shows the issues validate() finds", {
+  wf <- Workflow$new("W")
+  for (s in c("draft", "review", "translate", "in", "p1")) wf$add_station(s, identity)
+  wf$add_route("draft", "review")
+  wf$add_route("review", "draft")
+  dot <- dot_of(wf)
+  expect_true(grepl("never runs", dot, fixed = TRUE))
+  expect_true(grepl("endless loop", dot, fixed = TRUE))
+  expect_false(grepl("__end__", dot, fixed = TRUE))
+
+  wf2 <- Workflow$new("W2")
+  for (s in c("in", "p1", "a", "b")) wf2$add_station(s, identity)
+  wf2$add_route("in", "a")
+  wf2$add_route("a", "b")
+  wf2$add_route("a", "in")
+  wf2$add_parallel_group("in", "p1", "b")
+  dot2 <- dot_of(wf2)
+  expect_true(grepl('"in" -> "a" [^\n]*ignored', dot2))
+  expect_true(grepl('"a" -> "in" [^\n]*ignored', dot2))
+  expect_false(grepl('"a" -> "b" [^\n]*ignored', dot2))
+})
+
+test_that("visualize copes with quotes, apostrophes and markup in names and descriptions", {
+  wf <- Workflow$new("Tassili n'Ajjer <guide>")
+  wf$add_station("say \"hi\"", identity, description = "Djanet's rock art & dunes")
+  wf$add_station("next", identity)
+  wf$add_route("say \"hi\"", "next", condition = function(x) grepl('a', x))
+  dot <- dot_of(wf)
+  expect_false(grepl("'", dot, fixed = TRUE))
+  expect_true(grepl("Djanet&#39;s rock art &amp; dunes", dot, fixed = TRUE))
+  expect_true(grepl("&lt;guide&gt;", dot, fixed = TRUE))
+  expect_true(grepl('"say \\"hi\\"" -> "next"', dot, fixed = TRUE))
 })
 
 # ── method chaining ───────────────────────────────────────────────────────────

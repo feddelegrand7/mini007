@@ -626,17 +626,59 @@ issues[, c("level", "check", "stations")]
 
 ## Visualising a workflow
 
-Call `$visualize()` on any `Workflow` to render an interactive directed graph. Stations appear as rounded blue boxes, conditional Routes as dashed arrows labelled "cond", and the entry Station is reached via a green **START** node.
+Call `$visualize()` on any `Workflow` to draw it as a graph. It costs nothing:
+no Station runs and no LLM is called.
 
 ```{r, eval=TRUE}
+#| fig-height: 1.6
 article_pipeline$visualize()
 ```
 
+Each Station is a card with its name, what runs it (an `Agent` and its model,
+a wrapped `Workflow`, or a function), its description, and its retries and
+fallback when it has them. **Start** leads to the entry Station, and **End**
+is reached from every Station where the run can stop. Hover over a Station to
+see its description and, for an agent, its instruction.
+
+Conditional Routes are dashed and labelled with their condition's code. Here
+the run stops when the classifier's answer is neither positive nor negative,
+so `classify` also leads to **End**, labelled "otherwise":
+
 ```{r, eval=TRUE}
+#| fig-height: 2.6
 sentiment_router$visualize()
 ```
 
-The graph updates automatically to reflect whatever Stations and Routes are currently registered, making it a convenient tool for checking that the pipeline is wired correctly before running it.
+When a condition is long, give the Route a short `label` to show instead:
+
+```{r, eval=FALSE}
+sentiment_router$add_route(
+  from      = "classify",
+  to        = "reply_pos",
+  condition = function(out) grepl("positive", tolower(out)),
+  label     = "positive"
+)
+```
+
+The graph also shows the issues [`$validate()`](#checking-a-workflow) reports:
+Stations that never run are faded, loops the run can never leave are red, and
+Routes that are never followed are dotted and labelled "ignored". Here is the
+broken guide to the Casbah from above:
+
+```{r, eval=TRUE}
+#| fig-height: 2
+casbah <- Workflow$new("casbah_guide")
+casbah$add_station("draft", function(x) paste("A guide to", x))
+casbah$add_station("review", function(x) paste(x, "(reviewed)"))
+casbah$add_station("translate", function(x) paste(x, "(in French)"))
+casbah$add_route("draft", "review")
+casbah$add_route("review", "draft")
+
+casbah$visualize()
+```
+
+Graphs are drawn left to right; use `$visualize("TB")` to draw them top to
+bottom. The result is an htmlwidget, and its DOT code is in `$x$diagram`.
 
 ---
 
@@ -968,7 +1010,7 @@ result
 
 3. **Execution**  All parallel stations run concurrently in separate daemons. Each daemon works on a copy of the station's agents; when it finishes, their conversation, cost and traces are copied back to your agents, so budgets keep counting across parallel runs. This also covers agents used inside a function handler, a `LeadAgent` or a wrapped `Workflow`. If a station fails, the workflow fails with the error of every failed station (class `mini007_parallel_error`).
 
-4. **Visualization** `$visualize()` shows parallel routes in **red with ∥ symbol** to distinguish from sequential routes
+4. **Visualization** `$visualize()` draws the parallel Stations in a box, with orange arrows into it, and a merge point where `merge_fn` combines their results before `to`
 
 5. **Shared daemons** The daemons belong to the R session: every `Workflow` and `LeadAgent` shares the same pool, and the last `$set_daemons()` call sets its size.
 

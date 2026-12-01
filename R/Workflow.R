@@ -154,11 +154,15 @@ Workflow <- R6::R6Class(
     #' @param condition `[function | NULL]` A function \code{function(output)}
     #'   returning a single logical value. `NULL` means "always follow this
     #'   route" (i.e., unconditional).
+    #' @param label `[character(1) | NULL]` Optional text shown on the Route
+    #'   in \code{$visualize()}. By default a conditional Route shows its
+    #'   condition's code.
     #'
     #' @return Invisibly returns `self` for method chaining.
-    add_route = function(from, to, condition = NULL) {
+    add_route = function(from, to, condition = NULL, label = NULL) {
       checkmate::assert_string(from)
       checkmate::assert_string(to)
+      checkmate::assert_string(label, null.ok = TRUE)
 
       if (!from %in% names(private$.stations)) {
         cli::cli_abort("Station {.val {from}} not found. Add it first with {.fn add_station}.")
@@ -174,7 +178,7 @@ Workflow <- R6::R6Class(
 
       private$.routes <- c(
         private$.routes,
-        list(list(from = from, to = to, condition = condition))
+        list(list(from = from, to = to, condition = condition, label = label))
       )
 
       cli::cli_alert_success("Route {.val {from}} -> {.val {to}} registered.")
@@ -569,92 +573,48 @@ Workflow <- R6::R6Class(
 
     # -- visualize -------------------------------------------------------------
 
-    #' @description Render the workflow as a directed graph via DiagrammeR.
+    #' @description Draw the workflow as a graph.
     #'
-    #' Stations are shown as rounded boxes. Conditional Routes are shown as
-    #' dashed arrows labelled "cond". The entry Station is marked with a filled
-    #' circle labelled "START".
+    #' Each Station is a card showing its name, what runs it (an Agent and its
+    #' model, a wrapped Workflow, or a function), its description, and its
+    #' retries and fallback. The graph follows the rules of \code{$run()}:
     #'
-    #' @return A `DiagrammeR` / `htmlwidget` object.
-    visualize = function() {
+    #' - **Start** leads to the entry Station, and **End** is reached from
+    #'   every Station where the run can stop.
+    #' - Conditional Routes are dashed and labelled with the condition's code
+    #'   (or the `label` given to \code{$add_route()}); the Route taken when
+    #'   no condition matches is labelled "otherwise".
+    #' - Parallel groups are drawn in a box, and their results meet at a
+    #'   merge point before going on.
+    #' - The issues \code{$validate()} reports are shown: Stations that never
+    #'   run are faded, loops the run can never leave are red, and Routes
+    #'   that are never followed are dotted and labelled "ignored".
+    #'
+    #' Hover over a Station to see its description and, for an Agent, its
+    #' instruction.
+    #'
+    #' @param direction `[character(1)]` `"LR"` (left to right, the default)
+    #'   or `"TB"` (top to bottom).
+    #' @return A `grViz` htmlwidget. Its DOT code is in `$x$diagram`.
+    #' @examples
+    #' wf <- Workflow$new("casbah_guide")
+    #' wf$add_station("draft", function(x) paste("A guide to", x),
+    #'                description = "Draft a guide to the Casbah")
+    #' wf$add_station("review", function(x) x)
+    #' wf$add_station("translate", function(x) x)
+    #' wf$add_route("draft", "review")
+    #' wf$add_route("review", "draft", condition = function(x) grepl("TODO", x))
+    #' wf$add_route("review", "translate")
+    #' wf$visualize()
+    visualize = function(direction = c("LR", "TB")) {
+      direction <- match.arg(direction)
       if (length(private$.stations) == 0L) {
         cli::cli_abort("Nothing to visualize - no Stations have been added.")
       }
-
-      nodes <- vapply(names(private$.stations), function(n) {
-        s            <- private$.stations[[n]]
-        handler_type <- if (inherits(s$handler, c("Agent", "WorkflowAgent"))) {
-          class(s$handler)[[1L]]
-        } else {
-          "Function"
-        }
-        bot_label <- if (!is.null(s$description)) s$description else handler_type
-        glue::glue(
-          '  "{n}" [label="{n}\\n[{bot_label}]", shape=box,',
-          ' style="filled,rounded", fillcolor="#AED6F1"]'
-        )
-      }, character(1L))
-
-      entry_name <- if (!is.null(private$.entry)) {
-        private$.entry
-      } else {
-        names(private$.stations)[[1L]]
-      }
-
-      entry_def <- c(
-        '  "START" [label="START", shape=circle, style=filled, fillcolor="#82E0AA", width=0.5]',
-        glue::glue('  "START" -> "{entry_name}"')
-      )
-
-      routes <- vapply(private$.routes, function(r) {
-        attrs <- if (!is.null(r$condition)) {
-          ' [label="  cond", style=dashed]'
-        } else {
-          ""
-        }
-        glue::glue('  "{r$from}" -> "{r$to}"{attrs}')
-      }, character(1L))
-
-      # Handle parallel groups visualization
-      parallel_edges <- character(0)
-      if (length(private$.parallel_groups) > 0L) {
-        parallel_edges <- unlist(lapply(private$.parallel_groups, function(group) {
-          from_station <- group$from
-          to_stations <- group$stations
-          to_successor <- group$to
-
-          edges <- character(0)
-
-          # Edges from predecessor to each parallel station
-          edges <- c(edges, vapply(to_stations, function(station) {
-            glue::glue('  "{from_station}" -> "{station}" [color="#FF6B6B", penwidth=2, label="\u2225"]')
-          }, character(1L)))
-
-          # Edges from each parallel station to successor (if exists)
-          if (!is.null(to_successor)) {
-            edges <- c(edges, vapply(to_stations, function(station) {
-              glue::glue('  "{station}" -> "{to_successor}" [color="#FF6B6B", penwidth=2]')
-            }, character(1L)))
-          }
-
-          edges
-        }))
-      }
-
-      dot <- paste0(
-        "digraph workflow {\n",
-        '  graph [rankdir=TB, label="', self$name,
-        '", labelloc=t, fontsize=18, fontname="Helvetica"]\n',
-        "  node [fontname=\"Helvetica\", fontsize=12]\n",
-        "  edge [fontname=\"Helvetica\", fontsize=10]\n",
-        paste(nodes,     collapse = "\n"), "\n",
-        paste(entry_def, collapse = "\n"), "\n",
-        if (length(routes) > 0L) paste(routes, collapse = "\n") else "",
-        if (length(parallel_edges) > 0L) paste(parallel_edges, collapse = "\n") else "",
-        "\n}"
-      )
-
-      DiagrammeR::grViz(dot)
+      DiagrammeR::grViz(workflow_dot(
+        private$.stations, private$.routes, private$.parallel_groups, private$.entry,
+        name = self$name, description = self$description, direction = direction
+      ), allow_subst = FALSE)
     }
   ),
 

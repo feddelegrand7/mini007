@@ -1,5 +1,24 @@
 # mini007 (development version)
 
+#### Drawing a workflow
+
+- `Workflow$visualize()` has a new look. It is drawn left to right
+  (`$visualize("TB")` for top to bottom), each Station is a card showing
+  what runs it (an Agent and its model, a wrapped Workflow or a function),
+  its description, retries and fallback, and the run's **Start** and
+  **End** are shown.
+- Conditional Routes show their condition's code, or the new `label`
+  argument of `$add_route()`, and the Route taken when no condition
+  matches is labelled "otherwise".
+- Parallel groups are drawn in a box, with a merge point before the next
+  Station; the Routes of the Station that starts a group, which are never
+  followed, are no longer drawn as if they were.
+- The issues `$validate()` reports are shown on the graph: Stations that
+  never run, loops the run can never leave, and Routes that are never
+  followed.
+- Fix: names, descriptions and conditions with an apostrophe or a double
+  quote no longer break the graph.
+
 #### Checking a workflow
 
 - `Workflow$validate()` checks a workflow without running it: loops the
