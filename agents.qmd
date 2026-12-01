@@ -281,6 +281,82 @@ agent$update_instruction("You are a strictly concise assistant. Answer in one se
 agent$messages
 ```
 
+## Structured output
+
+[ellmer](https://ellmer.tidyverse.org), the package mini007 builds on, can
+return structured data instead of text: you describe the shape of the answer
+with its `type_*()` functions, and the model's answer comes back as R data
+(see ellmer's article on
+[structured data](https://ellmer.tidyverse.org/articles/structured-data.html)).
+`$invoke()` uses this feature when you pass such a type in `type`:
+
+```{r}
+openai_4_1_mini <- ellmer::chat(
+  name = "openai/gpt-4.1-mini",
+  credentials = retrieve_open_ai_credential,
+  echo = "none"
+)
+
+guide <- Agent$new(
+  name = "heritage_guide",
+  instruction = "You are an expert on Algeria's heritage.",
+  llm_object = openai_4_1_mini
+)
+
+timgad <- guide$invoke(
+  "Tell me about Timgad.",
+  type = ellmer::type_object(
+    name = ellmer::type_string(),
+    wilaya = ellmer::type_string("The wilaya (province) it is in."),
+    founded = ellmer::type_string("When it was founded, and by whom."),
+    unesco_site = ellmer::type_boolean()
+  )
+)
+str(timgad)
+```
+
+An object gives a list. Structured output also extracts data from text
+reliably. Here an array of objects gives a data frame:
+
+```{r}
+text <- paste(
+  "Algeria has seven UNESCO World Heritage Sites. Al Qal'a of Beni Hammad",
+  "was inscribed in 1980. Djémila, the M'Zab Valley, Tassili n'Ajjer, Timgad",
+  "and Tipasa followed in 1982, and the Casbah of Algiers in 1992. All are",
+  "cultural sites except Tassili n'Ajjer, a mixed site listed for both its",
+  "rock art and its landscapes."
+)
+
+sites <- guide$invoke(
+  paste("Extract the heritage sites from this text:", text),
+  type = ellmer::type_array(
+    ellmer::type_object(
+      site = ellmer::type_string(),
+      year_inscribed = ellmer::type_integer(),
+      category = ellmer::type_enum(c("cultural", "natural", "mixed"))
+    )
+  )
+)
+sites
+```
+
+The answer is kept in the agent's history as JSON, so the agent can refer to
+it in later calls, structured or not:
+
+```{r}
+guide$messages[[length(guide$messages)]]$content
+guide$invoke("Which of these sites were inscribed in 1982? Answer in one sentence.")
+```
+
+A few things to know:
+
+- Structured calls count towards the agent's cost and budget like any other.
+- An agent with tools, including a [ReActAgent](react.qmd), first answers
+  with its tools as usual. A second call, without tools, then turns that
+  answer into the structure.
+- Structured output cannot be streamed.
+- `LeadAgent`, `RouterAgent` and `WorkflowAgent` do not take `type` yet.
+
 ## Budget and cost control
 
 You can limit how much an `Agent` is allowed to spend and decide what should happen as the budget is approached or exceeded. Use `set_budget()` to define the maximum spend (in USD), and `set_budget_policy()` to control warnings and over-budget behavior.

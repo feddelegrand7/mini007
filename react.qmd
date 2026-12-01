@@ -200,3 +200,8 @@ A `ReActAgent` is an `Agent`, so everything on the [Agents](agents.qmd) page
 applies to it: budgets, memory, streaming, cloning and conversation history.
 It can also be registered with a [LeadAgent](leadagent.qmd) or used as a
 [Workflow](workflow.qmd) station, like any other agent.
+
+It also returns [structured output](agents.qmd#structured-output): with
+`$invoke(prompt, type = ...)`, it runs its loop with its tools as usual, then
+one more call, without tools, turns its answer into the structure you asked
+for.

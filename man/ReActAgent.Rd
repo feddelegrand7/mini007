@@ -177,7 +177,7 @@ Takes the same arguments as `Agent$invoke()`. While streaming, tool
 calls and results arrive as `"tool_call"` and `"tool_result"` events.
 When the run ends (or fails), `$trace` holds its steps.
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ReActAgent$invoke(prompt, stream = FALSE, on_event = NULL)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{ReActAgent$invoke(prompt, stream = FALSE, on_event = NULL, type = NULL)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
@@ -189,11 +189,17 @@ When the run ends (or fails), `$trace` holds its steps.
 
 \item{\code{on_event}}{`[function | NULL]` Callback receiving each
 `mini007_event`; supplying it implies `stream = TRUE`.}
+
+\item{\code{type}}{`[ellmer type | NULL]` To get the final answer as
+structured data, its shape, as in `Agent$invoke()`. The loop runs
+with the tools as usual, then one more call, without tools, turns
+the answer into the structure.}
 }
 \if{html}{\out{</div>}}
 }
 \subsection{Returns}{
-The final answer as a character string.
+The final answer as a character string, or, with `type`, the
+  structured data.
 }
 }
 \if{html}{\out{<hr>}}

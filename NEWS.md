@@ -1,5 +1,16 @@
 # mini007 (development version)
 
+#### Structured output
+
+- `Agent$invoke()` takes a `type`, built with ellmer's `type_*()`
+  functions, and returns structured data instead of text: a list for an
+  object, a data frame for an array of objects. It uses ellmer's
+  structured output feature (`$chat_structured()`), so the agent's history,
+  cost and budget work as usual. The answer is kept in the history as JSON.
+- An agent with tools, including a `ReActAgent`, first answers with its
+  tools, then a second call without tools turns that answer into the
+  structure.
+
 #### Fixes to costs, budgets and parallel runs
 
 - An agent's cost no longer drops when its history is edited:

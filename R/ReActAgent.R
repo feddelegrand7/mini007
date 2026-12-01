@@ -92,8 +92,13 @@ ReActAgent <- R6::R6Class(
     #' @param stream `[logical(1)]` Whether to stream the response.
     #' @param on_event `[function | NULL]` Callback receiving each
     #'   `mini007_event`; supplying it implies `stream = TRUE`.
-    #' @return The final answer as a character string.
-    invoke = function(prompt, stream = FALSE, on_event = NULL) {
+    #' @param type `[ellmer type | NULL]` To get the final answer as
+    #'   structured data, its shape, as in `Agent$invoke()`. The loop runs
+    #'   with the tools as usual, then one more call, without tools, turns
+    #'   the answer into the structure.
+    #' @return The final answer as a character string, or, with `type`, the
+    #'   structured data.
+    invoke = function(prompt, stream = FALSE, on_event = NULL, type = NULL) {
       if (length(self$tools) == 0) {
         cli::cli_abort(c(
           "ReActAgent {.val {self$name}} has no tools.",
@@ -123,7 +128,7 @@ ReActAgent <- R6::R6Class(
       # refusals come from the step limit, say that instead.
       private$.limit_reached <- FALSE
       out <- withCallingHandlers(
-        withVisible(super$invoke(prompt, stream = stream, on_event = on_event)),
+        withVisible(super$invoke(prompt, stream = stream, on_event = on_event, type = type)),
         warning = function(w) {
           if (isTRUE(private$.limit_reached) &&
               grepl("step\\s+limit\\s+is\\s+reached", conditionMessage(w))) {
@@ -321,6 +326,8 @@ react_trace <- function(turns) {
         } else if (inherits(ct, "ellmer::ContentText")) {
           text <- trimws(paste(ct@text, collapse = "\n"))
           if (nzchar(text)) add_row(step, if (calls_tools) "think" else "answer", text)
+        } else if (inherits(ct, "ellmer::ContentJson")) {
+          add_row(step, "answer", content_json_text(ct))
         }
       }
     } else if (identical(turn@role, "user")) {

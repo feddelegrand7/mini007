@@ -98,7 +98,19 @@ Agent <- R6::R6Class(
     #' @param on_event `[function | NULL]` Callback receiving each
     #'   `mini007_event`. Supplying it implies \code{stream = TRUE}. Raising an
     #'   error inside it cancels the run.
-    #' @return The LLM-generated response as a character string.
+    #' @param type `[ellmer type | NULL]` To get structured data instead of
+    #'   text, the shape of the answer, built with ellmer's `type_*()`
+    #'   functions, eg. `ellmer::type_object(city = ellmer::type_string())`.
+    #'   This uses ellmer's structured output feature, the `$chat_structured()`
+    #'   method of its chat objects (see
+    #'   \href{https://ellmer.tidyverse.org/articles/structured-data.html}{ellmer's
+    #'   structured data article}), so the agent's history, cost and budget
+    #'   work as usual. The answer is returned as R data: a list for an
+    #'   object, a vector for an array of scalars, a data frame for an array
+    #'   of objects. An agent with tools first answers with its tools, then a
+    #'   second call turns that answer into the structure. Cannot be streamed.
+    #' @return The LLM-generated response as a character string, or, with
+    #'   `type`, the structured data.
     #' @examples \dontrun{
     #' # An API KEY is required in order to invoke the Agent
     #' openai_4_1_mini <- ellmer::chat(
@@ -115,10 +127,20 @@ Agent <- R6::R6Class(
     #'
     #' # Stream tokens to the console as they are generated
     #' agent$invoke("Tell me a short story", stream = TRUE)
+    #'
+    #' # Get structured data instead of text
+    #' agent$invoke(
+    #'   "Give the three largest cities of Algeria.",
+    #'   type = ellmer::type_array(ellmer::type_object(
+    #'     city = ellmer::type_string(),
+    #'     population = ellmer::type_integer()
+    #'   ))
+    #' )
     #' }
-    invoke = function(prompt, stream = FALSE, on_event = NULL) {
+    invoke = function(prompt, stream = FALSE, on_event = NULL, type = NULL) {
 
       checkmate::assert_string(prompt)
+      if (!is.null(type)) check_output_type(type, stream, on_event)
       on_event <- resolve_on_event(stream, on_event)
 
       if (!is.na(self$budget)) {
@@ -139,6 +161,19 @@ Agent <- R6::R6Class(
           return(invisible(response))
         }
         return(response)
+      }
+
+      if (!is.null(type)) {
+        # Keep cost and messages in sync even when the second call fails.
+        on.exit(try({
+          private$.update_cost()
+          private$.set_messages_from_turns()
+        }, silent = TRUE), add = TRUE)
+        if (length(self$llm_object$get_tools()) > 0) {
+          private$.safe_chat(prompt)
+          return(private$.safe_chat_structured(structured_followup_prompt, type))
+        }
+        return(private$.safe_chat_structured(prompt, type))
       }
 
       response <- private$.safe_chat(prompt)
@@ -1549,6 +1584,34 @@ Agent <- R6::R6Class(
       )
     },
 
+    # Structured counterpart of .safe_chat(): ellmer's $chat_structured().
+    # The agent's tools are set aside for this call, since ellmer does not
+    # run tools while extracting data.
+    .safe_chat_structured = function(prompt, type) {
+      tools <- self$llm_object$get_tools()
+      if (length(tools) > 0) {
+        self$llm_object$set_tools(list())
+        on.exit(self$llm_object$set_tools(tools), add = TRUE)
+      }
+      tryCatch(
+        self$llm_object$chat_structured(prompt, type = type),
+        error = function(e) {
+          cli::cli_abort(
+            c(
+              "Agent {.val {self$name}} could not get a structured response.",
+              "i" = paste(
+                "Either the LLM provider could not be reached, or the model's",
+                "answer did not match {.arg type}."
+              ),
+              "x" = conditionMessage(e)
+            ),
+            parent = e,
+            call = NULL
+          )
+        }
+      )
+    },
+
     # Streaming counterpart of .safe_chat() + the bookkeeping in $invoke().
     # Each chunk from ellmer's content stream is forwarded to `on_event` as it
     # arrives. Cost and message history are synced in on.exit() so that a
@@ -1646,6 +1709,11 @@ Agent <- R6::R6Class(
           msg <- if (grepl("ContentText", cls, ignore.case = TRUE)) {
 
             private$.safe_content_text(ct)
+
+          } else if (grepl("ContentJson", cls, ignore.case = TRUE)) {
+
+            # A structured answer: kept in the history as its JSON text.
+            content_json_text(ct)
 
           } else if (grepl("ContentToolRequest", cls, ignore.case = TRUE)) {
 

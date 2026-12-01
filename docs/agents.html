@@ -385,6 +385,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#creating-an-agent" id="toc-creating-an-agent" class="nav-link active" data-scroll-target="#creating-an-agent">Creating an Agent</a></li>
   <li><a href="#agents-and-messages" id="toc-agents-and-messages" class="nav-link" data-scroll-target="#agents-and-messages">Agents and Messages</a></li>
+  <li><a href="#structured-output" id="toc-structured-output" class="nav-link" data-scroll-target="#structured-output">Structured output</a></li>
   <li><a href="#budget-and-cost-control" id="toc-budget-and-cost-control" class="nav-link" data-scroll-target="#budget-and-cost-control">Budget and cost control</a></li>
   <li><a href="#generate-and-execute-r-code-from-natural-language" id="toc-generate-and-execute-r-code-from-natural-language" class="nav-link" data-scroll-target="#generate-and-execute-r-code-from-natural-language">Generate and execute R code from natural language</a></li>
   <li><a href="#plan-and-execute" id="toc-plan-and-execute" class="nav-link" data-scroll-target="#plan-and-execute">Plan and execute</a></li>
@@ -931,6 +932,94 @@ energy!</code></pre>
 </div>
 </div>
 </section>
+</section>
+<section id="structured-output" class="level2">
+<h2 class="anchored" data-anchor-id="structured-output">Structured output</h2>
+<p><a href="https://ellmer.tidyverse.org">ellmer</a>, the package mini007 builds on, can return structured data instead of text: you describe the shape of the answer with its <code>type_*()</code> functions, and the model’s answer comes back as R data (see ellmer’s article on <a href="https://ellmer.tidyverse.org/articles/structured-data.html">structured data</a>). <code>$invoke()</code> uses this feature when you pass such a type in <code>type</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbso1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbso1-1"><a href="#cbso1-1" aria-hidden="true" tabindex="-1"></a>openai_4_1_mini <span class="ot">&lt;-</span> ellmer<span class="sc">::</span><span class="fu">chat</span>(</span>
+<span id="cbso1-2"><a href="#cbso1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">name =</span> <span class="st">"openai/gpt-4.1-mini"</span>,</span>
+<span id="cbso1-3"><a href="#cbso1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">credentials =</span> retrieve_open_ai_credential,</span>
+<span id="cbso1-4"><a href="#cbso1-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">echo =</span> <span class="st">"none"</span></span>
+<span id="cbso1-5"><a href="#cbso1-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cbso1-6"><a href="#cbso1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cbso1-7"><a href="#cbso1-7" aria-hidden="true" tabindex="-1"></a>guide <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cbso1-8"><a href="#cbso1-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">name =</span> <span class="st">"heritage_guide"</span>,</span>
+<span id="cbso1-9"><a href="#cbso1-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"You are an expert on Algeria's heritage."</span>,</span>
+<span id="cbso1-10"><a href="#cbso1-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object =</span> openai_4_1_mini</span>
+<span id="cbso1-11"><a href="#cbso1-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cbso1-12"><a href="#cbso1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cbso1-13"><a href="#cbso1-13" aria-hidden="true" tabindex="-1"></a>timgad <span class="ot">&lt;-</span> guide<span class="sc">$</span><span class="fu">invoke</span>(</span>
+<span id="cbso1-14"><a href="#cbso1-14" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Tell me about Timgad."</span>,</span>
+<span id="cbso1-15"><a href="#cbso1-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">type =</span> ellmer<span class="sc">::</span><span class="fu">type_object</span>(</span>
+<span id="cbso1-16"><a href="#cbso1-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">name =</span> ellmer<span class="sc">::</span><span class="fu">type_string</span>(),</span>
+<span id="cbso1-17"><a href="#cbso1-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">wilaya =</span> ellmer<span class="sc">::</span><span class="fu">type_string</span>(<span class="st">"The wilaya (province) it is in."</span>),</span>
+<span id="cbso1-18"><a href="#cbso1-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">founded =</span> ellmer<span class="sc">::</span><span class="fu">type_string</span>(<span class="st">"When it was founded, and by whom."</span>),</span>
+<span id="cbso1-19"><a href="#cbso1-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">unesco_site =</span> ellmer<span class="sc">::</span><span class="fu">type_boolean</span>()</span>
+<span id="cbso1-20"><a href="#cbso1-20" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cbso1-21"><a href="#cbso1-21" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cbso1-22"><a href="#cbso1-22" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(timgad)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>List of 4
+ $ name       : chr "Timgad"
+ $ wilaya     : chr "Batna"
+ $ founded    : chr "Founded by Roman Emperor Trajan around 100 AD as a military colony"
+ $ unesco_site: logi TRUE</code></pre>
+</div>
+</div>
+<p>An object gives a list. Structured output also extracts data from text reliably. Here an array of objects gives a data frame:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbso3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbso3-1"><a href="#cbso3-1" aria-hidden="true" tabindex="-1"></a>text <span class="ot">&lt;-</span> <span class="fu">paste</span>(</span>
+<span id="cbso3-2"><a href="#cbso3-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Algeria has seven UNESCO World Heritage Sites. Al Qal'a of Beni Hammad"</span>,</span>
+<span id="cbso3-3"><a href="#cbso3-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"was inscribed in 1980. Djémila, the M'Zab Valley, Tassili n'Ajjer, Timgad"</span>,</span>
+<span id="cbso3-4"><a href="#cbso3-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"and Tipasa followed in 1982, and the Casbah of Algiers in 1992. All are"</span>,</span>
+<span id="cbso3-5"><a href="#cbso3-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"cultural sites except Tassili n'Ajjer, a mixed site listed for both its"</span>,</span>
+<span id="cbso3-6"><a href="#cbso3-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"rock art and its landscapes."</span></span>
+<span id="cbso3-7"><a href="#cbso3-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cbso3-8"><a href="#cbso3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cbso3-9"><a href="#cbso3-9" aria-hidden="true" tabindex="-1"></a>sites <span class="ot">&lt;-</span> guide<span class="sc">$</span><span class="fu">invoke</span>(</span>
+<span id="cbso3-10"><a href="#cbso3-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste</span>(<span class="st">"Extract the heritage sites from this text:"</span>, text),</span>
+<span id="cbso3-11"><a href="#cbso3-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">type =</span> ellmer<span class="sc">::</span><span class="fu">type_array</span>(</span>
+<span id="cbso3-12"><a href="#cbso3-12" aria-hidden="true" tabindex="-1"></a>    ellmer<span class="sc">::</span><span class="fu">type_object</span>(</span>
+<span id="cbso3-13"><a href="#cbso3-13" aria-hidden="true" tabindex="-1"></a>      <span class="at">site =</span> ellmer<span class="sc">::</span><span class="fu">type_string</span>(),</span>
+<span id="cbso3-14"><a href="#cbso3-14" aria-hidden="true" tabindex="-1"></a>      <span class="at">year_inscribed =</span> ellmer<span class="sc">::</span><span class="fu">type_integer</span>(),</span>
+<span id="cbso3-15"><a href="#cbso3-15" aria-hidden="true" tabindex="-1"></a>      <span class="at">category =</span> ellmer<span class="sc">::</span><span class="fu">type_enum</span>(<span class="fu">c</span>(<span class="st">"cultural"</span>, <span class="st">"natural"</span>, <span class="st">"mixed"</span>))</span>
+<span id="cbso3-16"><a href="#cbso3-16" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cbso3-17"><a href="#cbso3-17" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cbso3-18"><a href="#cbso3-18" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cbso3-19"><a href="#cbso3-19" aria-hidden="true" tabindex="-1"></a>sites</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 7 × 3
+  site                    year_inscribed category
+  &lt;chr&gt;                            &lt;int&gt; &lt;fct&gt;   
+1 Al Qal'a of Beni Hammad           1980 cultural
+2 Djémila                           1982 cultural
+3 M'Zab Valley                      1982 cultural
+4 Tassili n'Ajjer                   1982 mixed   
+5 Timgad                            1982 cultural
+6 Tipasa                            1982 cultural
+7 Casbah of Algiers                 1992 cultural</code></pre>
+</div>
+</div>
+<p>The answer is kept in the agent’s history as JSON, so the agent can refer to it in later calls, structured or not:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbso5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbso5-1"><a href="#cbso5-1" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span>messages[[<span class="fu">length</span>(guide<span class="sc">$</span>messages)]]<span class="sc">$</span>content</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "[{\"site\":\"Al Qal'a of Beni Hammad\",\"year_inscribed\":1980,\"category\":\"cultural\"},{\"site\":\"Djémila\",\"year_inscribed\":1982,\"category\":\"cultural\"},{\"site\":\"M'Zab Valley\",\"year_inscribed\":1982,\"category\":\"cultural\"},{\"site\":\"Tassili n'Ajjer\",\"year_inscribed\":1982,\"category\":\"mixed\"},{\"site\":\"Timgad\",\"year_inscribed\":1982,\"category\":\"cultural\"},{\"site\":\"Tipasa\",\"year_inscribed\":1982,\"category\":\"cultural\"},{\"site\":\"Casbah of Algiers\",\"year_inscribed\":1992,\"category\":\"cultural\"}]"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbso7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbso7-1"><a href="#cbso7-1" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Which of these sites were inscribed in 1982? Answer in one sentence."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Djémila, the M'Zab Valley, Tassili n'Ajjer, Timgad, and Tipasa were inscribed 
+as UNESCO World Heritage Sites in 1982.</code></pre>
+</div>
+</div>
+<p>A few things to know:</p>
+<ul>
+<li>Structured calls count towards the agent’s cost and budget like any other.</li>
+<li>An agent with tools, including a <a href="react.html">ReActAgent</a>, first answers with its tools as usual. A second call, without tools, then turns that answer into the structure.</li>
+<li>Structured output cannot be streamed.</li>
+<li><code>LeadAgent</code>, <code>RouterAgent</code> and <code>WorkflowAgent</code> do not take <code>type</code> yet.</li>
+</ul>
 </section>
 <section id="budget-and-cost-control" class="level2">
 <h2 class="anchored" data-anchor-id="budget-and-cost-control">Budget and cost control</h2>

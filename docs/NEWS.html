@@ -371,6 +371,13 @@ ul.task-list li input[type="checkbox"] {
 
 <section id="mini007-development-version" class="level1">
 <h1>mini007 (development version)</h1>
+<section id="structured-output" class="level4">
+<h4 class="anchored" data-anchor-id="structured-output">Structured output</h4>
+<ul>
+<li><code>Agent$invoke()</code> takes a <code>type</code>, built with ellmer’s <code>type_*()</code> functions, and returns structured data instead of text: a list for an object, a data frame for an array of objects. It uses ellmer’s structured output feature (<code>$chat_structured()</code>), so the agent’s history, cost and budget work as usual. The answer is kept in the history as JSON.</li>
+<li>An agent with tools, including a <code>ReActAgent</code>, first answers with its tools, then a second call without tools turns that answer into the structure.</li>
+</ul>
+</section>
 <section id="fixes-to-costs-budgets-and-parallel-runs" class="level4">
 <h4 class="anchored" data-anchor-id="fixes-to-costs-budgets-and-parallel-runs">Fixes to costs, budgets and parallel runs</h4>
 <ul>

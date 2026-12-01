@@ -52,6 +52,15 @@ agent$invoke("Continue this sentence: 1 2 3 viva")
 
 # Stream tokens to the console as they are generated
 agent$invoke("Tell me a short story", stream = TRUE)
+
+# Get structured data instead of text
+agent$invoke(
+  "Give the three largest cities of Algeria.",
+  type = ellmer::type_array(ellmer::type_object(
+    city = ellmer::type_string(),
+    population = ellmer::type_integer()
+  ))
+)
 }
 
 ## ------------------------------------------------
@@ -615,7 +624,7 @@ deltas, tool calls and tool results are delivered to `on_event` as
 the console and the response is returned invisibly. The returned text
 is the same in both modes.
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Agent$invoke(prompt, stream = FALSE, on_event = NULL)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{Agent$invoke(prompt, stream = FALSE, on_event = NULL, type = NULL)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
@@ -629,11 +638,24 @@ to `FALSE`.}
 \item{\code{on_event}}{`[function | NULL]` Callback receiving each
 `mini007_event`. Supplying it implies \code{stream = TRUE}. Raising an
 error inside it cancels the run.}
+
+\item{\code{type}}{`[ellmer type | NULL]` To get structured data instead of
+text, the shape of the answer, built with ellmer's `type_*()`
+functions, eg. `ellmer::type_object(city = ellmer::type_string())`.
+This uses ellmer's structured output feature, the `$chat_structured()`
+method of its chat objects (see
+\href{https://ellmer.tidyverse.org/articles/structured-data.html}{ellmer's
+structured data article}), so the agent's history, cost and budget
+work as usual. The answer is returned as R data: a list for an
+object, a vector for an array of scalars, a data frame for an array
+of objects. An agent with tools first answers with its tools, then a
+second call turns that answer into the structure. Cannot be streamed.}
 }
 \if{html}{\out{</div>}}
 }
 \subsection{Returns}{
-The LLM-generated response as a character string.
+The LLM-generated response as a character string, or, with
+  `type`, the structured data.
 }
 \subsection{Examples}{
 \if{html}{\out{<div class="r example copy">}}
@@ -653,6 +675,15 @@ agent$invoke("Continue this sentence: 1 2 3 viva")
 
 # Stream tokens to the console as they are generated
 agent$invoke("Tell me a short story", stream = TRUE)
+
+# Get structured data instead of text
+agent$invoke(
+  "Give the three largest cities of Algeria.",
+  type = ellmer::type_array(ellmer::type_object(
+    city = ellmer::type_string(),
+    population = ellmer::type_integer()
+  ))
+)
 }
 }
 \if{html}{\out{</div>}}
