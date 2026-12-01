@@ -392,6 +392,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#following-the-reasoning" id="toc-following-the-reasoning" class="nav-link" data-scroll-target="#following-the-reasoning">Following the reasoning</a></li>
   <li><a href="#limiting-the-number-of-steps" id="toc-limiting-the-number-of-steps" class="nav-link" data-scroll-target="#limiting-the-number-of-steps">Limiting the number of steps</a></li>
   <li><a href="#agents-as-tools" id="toc-agents-as-tools" class="nav-link" data-scroll-target="#agents-as-tools">Agents as tools</a></li>
+  <li><a href="#asking-the-user" id="toc-asking-the-user" class="nav-link" data-scroll-target="#asking-the-user">Asking the user</a></li>
   <li><a href="#using-it-with-other-mini007-classes" id="toc-using-it-with-other-mini007-classes" class="nav-link" data-scroll-target="#using-it-with-other-mini007-classes">Using it with other mini007 classes</a></li>
   </ul>
 </nav>
@@ -775,6 +776,67 @@ Answer: For a history lover visiting Constantine interested in good food, a perf
 <li>An agent remembers the earlier requests, so the caller can ask follow-up questions. With <code>fresh = TRUE</code>, its history is cleared before each call.</li>
 <li>When the agent fails, for example because it is over its budget, the caller is told of the error and carries on without it.</li>
 <li>A <code>LeadAgent</code>, a <code>RouterAgent</code> or a whole <a href="./workflow.html">Workflow</a>, through <code>$as_agent()</code>, can be used as a tool too: <code>wf$as_agent("guide_writer", "Writes visitor guides.")$as_tool()</code>.</li>
+</ul>
+</section>
+<section id="asking-the-user" class="level2">
+<h2 class="anchored" data-anchor-id="asking-the-user">Asking the user</h2>
+<p><code>ask_human_tool()</code> gives an agent a tool to ask you a question in the middle of its run, for example when the request is ambiguous or when you must choose between options. The agent decides when to ask, and carries on with your answer:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbak1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbak1-1"><a href="#cbak1-1" aria-hidden="true" tabindex="-1"></a>planner <span class="ot">&lt;-</span> ReActAgent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cbak1-2"><a href="#cbak1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">name =</span> <span class="st">"planner"</span>,</span>
+<span id="cbak1-3"><a href="#cbak1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"You plan short trips in Algeria. If the request does not say what the traveller likes, ask them with the ask_user tool."</span>,</span>
+<span id="cbak1-4"><a href="#cbak1-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object =</span> <span class="fu">chat_mini</span>(),</span>
+<span id="cbak1-5"><a href="#cbak1-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">tools =</span> <span class="fu">list</span>(<span class="fu">ask_human_tool</span>())</span>
+<span id="cbak1-6"><a href="#cbak1-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cbak1-7"><a href="#cbak1-7" aria-hidden="true" tabindex="-1"></a>planner<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Plan an afternoon in Constantine."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>In the console, the question comes with numbered options you can pick or replace with your own words:</p>
+<pre><code>── What would you like to focus on during your afternoon in Constantine?
+1. History and monuments
+2. Local food
+3. Both
+Type a number, or write your own answer.
+&gt; 3</code></pre>
+<p>The answers can also come from somewhere else, such as a Shiny app or a script: pass <code>ask</code>, a <code>function(question, options)</code> that returns the answer. It is the same interface as the <a href="./architect.html">ArchitectAgent</a>’s questions. Here a script answers for the traveller, and the planner also uses the two experts from the section above:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbak3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbak3-1"><a href="#cbak3-1" aria-hidden="true" tabindex="-1"></a>traveller <span class="ot">&lt;-</span> <span class="cf">function</span>(question, options) {</span>
+<span id="cbak3-2"><a href="#cbak3-2" aria-hidden="true" tabindex="-1"></a>  answer <span class="ot">&lt;-</span> <span class="st">"History and food. I only have the afternoon, and I don't want to drive."</span></span>
+<span id="cbak3-3"><a href="#cbak3-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"Planner asks:"</span>, question, <span class="st">"</span><span class="sc">\n</span><span class="st">Traveller:"</span>, answer, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cbak3-4"><a href="#cbak3-4" aria-hidden="true" tabindex="-1"></a>  answer</span>
+<span id="cbak3-5"><a href="#cbak3-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cbak3-6"><a href="#cbak3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cbak3-7"><a href="#cbak3-7" aria-hidden="true" tabindex="-1"></a>planner <span class="ot">&lt;-</span> ReActAgent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cbak3-8"><a href="#cbak3-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">name =</span> <span class="st">"planner"</span>,</span>
+<span id="cbak3-9"><a href="#cbak3-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="fu">paste</span>(</span>
+<span id="cbak3-10"><a href="#cbak3-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"You plan short trips in Algeria. If the request does not say what the"</span>,</span>
+<span id="cbak3-11"><a href="#cbak3-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"traveller likes, ask them with the ask_user tool. Ask the experts for"</span>,</span>
+<span id="cbak3-12"><a href="#cbak3-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"facts rather than relying on your own knowledge. Keep the plan under"</span>,</span>
+<span id="cbak3-13"><a href="#cbak3-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"120 words."</span></span>
+<span id="cbak3-14"><a href="#cbak3-14" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cbak3-15"><a href="#cbak3-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object =</span> <span class="fu">chat_mini</span>(),</span>
+<span id="cbak3-16"><a href="#cbak3-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">tools =</span> <span class="fu">list</span>(</span>
+<span id="cbak3-17"><a href="#cbak3-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ask_human_tool</span>(<span class="at">ask =</span> traveller),</span>
+<span id="cbak3-18"><a href="#cbak3-18" aria-hidden="true" tabindex="-1"></a>    historian<span class="sc">$</span><span class="fu">as_tool</span>(<span class="st">"Answers questions about the history and monuments of Constantine."</span>),</span>
+<span id="cbak3-19"><a href="#cbak3-19" aria-hidden="true" tabindex="-1"></a>    food_expert<span class="sc">$</span><span class="fu">as_tool</span>(<span class="st">"Answers questions about the dishes of Constantine."</span>)</span>
+<span id="cbak3-20"><a href="#cbak3-20" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cbak3-21"><a href="#cbak3-21" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cbak3-22"><a href="#cbak3-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cbak3-23"><a href="#cbak3-23" aria-hidden="true" tabindex="-1"></a>plan <span class="ot">&lt;-</span> planner<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Plan an afternoon in Constantine."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Planner asks: What are you most interested in for your afternoon in Constantine? 
+Traveller: History and food. I only have the afternoon, and I don't want to drive. </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbak5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbak5-1"><a href="#cbak5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(plan)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>For your afternoon in Constantine, start with a visit to the Palace of Ahmed Bey and the Cirta Museum to explore local history. Then, walk over to see the iconic El Kantara and Sidi M'Cid bridges for stunning views. For food, try Chakhchoukha, a traditional dish of torn flatbread with meat and vegetable sauce, at a nearby traditional café. Finish with Djouzia, a local walnut and honey nougat for dessert. All these are within walking distance, no driving needed. Enjoy the rich history and flavors of Constantine in a relaxed afternoon!</code></pre>
+</div>
+</div>
+<p>A few things to know:</p>
+<ul>
+<li>The agent is told to ask as few questions as possible, and to assume reasonable details. Ask for more, or less, in its instruction.</li>
+<li>An empty answer tells the agent to decide on its own and to say what it assumed.</li>
+<li>When nobody can answer, in a non-interactive session without <code>ask</code> (a script, a rendered document or a parallel worker), the agent is told so and does the same. It never waits for an answer that cannot come.</li>
+<li>The questions and answers appear in the agent’s trace, with <code>$print_trace()</code>.</li>
 </ul>
 </section>
 <section id="using-it-with-other-mini007-classes" class="level2">

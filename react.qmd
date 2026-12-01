@@ -288,6 +288,84 @@ A few things to know:
   `$as_agent()`, can be used as a tool too:
   `wf$as_agent("guide_writer", "Writes visitor guides.")$as_tool()`.
 
+## Asking the user
+
+`ask_human_tool()` gives an agent a tool to ask you a question in the middle
+of its run, for example when the request is ambiguous or when you must
+choose between options. The agent decides when to ask, and carries on with
+your answer:
+
+```{r}
+#| eval: false
+planner <- ReActAgent$new(
+  name = "planner",
+  instruction = "You plan short trips in Algeria. If the request does not say what the traveller likes, ask them with the ask_user tool.",
+  llm_object = chat_mini(),
+  tools = list(ask_human_tool())
+)
+planner$invoke("Plan an afternoon in Constantine.")
+```
+
+In the console, the question comes with numbered options you can pick or
+replace with your own words:
+
+```
+── What would you like to focus on during your afternoon in Constantine?
+1. History and monuments
+2. Local food
+3. Both
+Type a number, or write your own answer.
+> 3
+```
+
+The answers can also come from somewhere else, such as a Shiny app or a
+script: pass `ask`, a `function(question, options)` that returns the answer.
+It is the same interface as the [ArchitectAgent](architect.qmd)'s questions.
+Here a script answers for the traveller, and the planner also uses the two
+experts from the section above:
+
+```{r}
+traveller <- function(question, options) {
+  answer <- "History and food. I only have the afternoon, and I don't want to drive."
+  cat("Planner asks:", question, "\nTraveller:", answer, "\n")
+  answer
+}
+
+planner <- ReActAgent$new(
+  name = "planner",
+  instruction = paste(
+    "You plan short trips in Algeria. If the request does not say what the",
+    "traveller likes, ask them with the ask_user tool. Ask the experts for",
+    "facts rather than relying on your own knowledge. Keep the plan under",
+    "120 words."
+  ),
+  llm_object = chat_mini(),
+  tools = list(
+    ask_human_tool(ask = traveller),
+    historian$as_tool("Answers questions about the history and monuments of Constantine."),
+    food_expert$as_tool("Answers questions about the dishes of Constantine.")
+  )
+)
+
+plan <- planner$invoke("Plan an afternoon in Constantine.")
+cat(plan)
+```
+
+A few things to know:
+
+- Name the tool in the agent's instruction, as above: otherwise a model
+  may ask its question in its final answer, which ends the run. The tool's
+  name is `ask_user`; change it with `name`.
+- The agent is told to ask as few questions as possible, and to assume
+  reasonable details. Ask for more, or less, in its instruction.
+- An empty answer tells the agent to decide on its own and to say what it
+  assumed.
+- When nobody can answer, in a non-interactive session without `ask` (a
+  script, a rendered document or a parallel worker), the agent is told so
+  and does the same. It never waits for an answer that cannot come.
+- The questions and answers appear in the agent's trace, with
+  `$print_trace()`.
+
 ## Using it with other mini007 classes
 
 A `ReActAgent` is an `Agent`, so everything on the [Agents](agents.qmd) page

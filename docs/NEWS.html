@@ -371,6 +371,12 @@ ul.task-list li input[type="checkbox"] {
 
 <section id="mini007-development-version" class="level1">
 <h1>mini007 (development version)</h1>
+<section id="asking-the-user" class="level4">
+<h4 class="anchored" data-anchor-id="asking-the-user">Asking the user</h4>
+<ul>
+<li><code>ask_human_tool()</code> gives an agent a tool to ask the user a question in the middle of its run, with suggested answers to pick from. The question is asked in the console, or through <code>ask</code>, a <code>function(question,   options)</code> (the same interface as <code>ArchitectAgent</code>’s questions), to get the answers from a Shiny app or a script. When no one can answer, or the answer is empty, the agent is told to decide on its own and say what it assumed.</li>
+</ul>
+</section>
 <section id="agents-as-tools" class="level4">
 <h4 class="anchored" data-anchor-id="agents-as-tools">Agents as tools</h4>
 <ul>

@@ -1,5 +1,15 @@
 # mini007 (development version)
 
+#### Asking the user
+
+- `ask_human_tool()` gives an agent a tool to ask the user a question in
+  the middle of its run, with suggested answers to pick from. The question
+  is asked in the console, or through `ask`, a `function(question,
+  options)` (the same interface as `ArchitectAgent`'s questions), to get
+  the answers from a Shiny app or a script. When no one can answer, or the
+  answer is empty, the agent is told to decide on its own and say what it
+  assumed.
+
 #### Agents as tools
 
 - `$as_tool()` wraps an agent in an ellmer tool, so that a `ReActAgent`

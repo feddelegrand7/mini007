@@ -1190,10 +1190,17 @@ console_ask <- function(question, options) {
       "i" = "Pass {.arg ask}, a {.code function(question, options)} that returns the answer."
     ))
   }
+  console_question(question, options, "Type done to stop the questions.")
+}
+
+# Asks a question in the console, with numbered options the user can pick
+# by number or replace with their own words.
+console_question <- function(question, options = NULL, hint = NULL) {
   cli::cli_h3(question)
   if (length(options)) {
     cli::cli_ol(options)
-    cli::cli_text("{.emph Type a number, or write your own answer. Type done to stop the questions.}")
+    tip <- paste(c("Type a number, or write your own answer.", hint), collapse = " ")
+    cli::cli_text("{.emph {tip}}")
   }
   answer <- readline("> ")
   choice <- suppressWarnings(as.integer(answer))
