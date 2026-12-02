@@ -1,5 +1,12 @@
+## Resubmission
+
+This is a resubmission. The previous submission of 0.6.0 failed one test on
+r-devel-linux-x86_64-debian-gcc: an expected error message was matched on one
+line, while cli had wrapped it after a long temporary file path. The tests
+that match text after a file path now accept a line break between words.
+
 ── R CMD check results ──────────── mini007 0.6.0 ────
-Duration: 32.9s
+Duration: 33.2s
 
 ❯ checking for future file timestamps ... NOTE
   unable to verify current time

@@ -210,7 +210,7 @@ test_that("a memory with a path is saved on every change and reloaded on creatio
 })
 
 test_that("load errors on a missing file", {
-  expect_error(Memory$new()$load(tempfile()), "does not exist")
+  expect_error(Memory$new()$load(tempfile()), "does\\s+not\\s+exist")
 })
 
 # ── Agent ────────────────────────────────────────────────────────────────────

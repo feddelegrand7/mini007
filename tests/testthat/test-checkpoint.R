@@ -58,7 +58,7 @@ test_that("a run saves its state after every step and marks it complete", {
   expect_false(holds_code(unclass(saved)))
 
   # A finished run is not run again by $resume_from().
-  expect_message(again <- guide_workflow(calls)$resume_from(path), "already complete")
+  expect_message(again <- guide_workflow(calls)$resume_from(path), "already\\s+complete")
   expect_equal(again, out)
   expect_equal(calls$research, 1L)
 })
@@ -174,7 +174,7 @@ test_that("checkpoints of another workflow, or broken files, are refused", {
   expect_error(Workflow$new("guide")$resume_from(tempfile()), "no checkpoint file")
   junk <- tempfile(fileext = ".rds")
   saveRDS(list(a = 1), junk)
-  expect_error(wf$resume_from(junk), "not a mini007 Workflow checkpoint")
+  expect_error(wf$resume_from(junk), "not\\s+a\\s+mini007\\s+Workflow\\s+checkpoint")
   expect_error(wf$resume_from(path, action = "skip"))
   expect_error(guide_workflow(calls)$run("Oran", checkpoint = 1))
 })
