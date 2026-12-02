@@ -34,6 +34,18 @@ wf$add_route("review", "draft")
 wf$validate()
 
 ## ------------------------------------------------
+## Method `Workflow$resume_from`
+## ------------------------------------------------
+
+wf <- Workflow$new("guide")
+wf$add_station("draft", function(x) paste("Draft about", x))
+wf$add_station("polish", function(x) paste("Polished:", x))
+wf$add_route("draft", "polish")
+checkpoint <- tempfile(fileext = ".rds")
+wf$run("Tlemcen", checkpoint = checkpoint)
+wf$resume_from(checkpoint)
+
+## ------------------------------------------------
 ## Method `Workflow$visualize`
 ## ------------------------------------------------
 
@@ -81,6 +93,7 @@ the default) or `"pause"` (non-blocking: \code{$run()} returns a
 \item \href{#method-Workflow-set_entry}{\code{Workflow$set_entry()}}
 \item \href{#method-Workflow-validate}{\code{Workflow$validate()}}
 \item \href{#method-Workflow-run}{\code{Workflow$run()}}
+\item \href{#method-Workflow-resume_from}{\code{Workflow$resume_from()}}
 \item \href{#method-Workflow-resume}{\code{Workflow$resume()}}
 \item \href{#method-Workflow-set_daemons}{\code{Workflow$set_daemons()}}
 \item \href{#method-Workflow-add_parallel_group}{\code{Workflow$add_parallel_group()}}
@@ -292,7 +305,7 @@ station start/completion, retries, fallbacks, HITL requests, the final
 output, and the token deltas of every Agent Station (see
 \code{\link{mini007_event}}).
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Workflow$run(input, stream = FALSE, on_event = NULL)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{Workflow$run(input, stream = FALSE, on_event = NULL, checkpoint = NULL)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
@@ -306,6 +319,14 @@ output, and the token deltas of every Agent Station (see
 \item{\code{on_event}}{`[function | NULL]` Callback receiving each
 `mini007_event`. Supplying it implies \code{stream = TRUE}. Raising an
 error inside it cancels the run.}
+
+\item{\code{checkpoint}}{`[character(1) | NULL]` A file (eg. `"run.rds"`)
+where the run is saved after every step, so that it can go on after
+a failure, an interruption or a restart of R instead of starting
+over. When the file holds an unfinished run of this workflow with
+the same `input`, \code{$run()} picks it up where it stopped: the
+Stations already done are not run again. See
+\code{$resume_from()}. `NULL` (the default) saves nothing.}
 }
 \if{html}{\out{</div>}}
 }
@@ -314,6 +335,71 @@ error inside it cancels the run.}
   if execution reaches an HITL step while \code{hitl_mode = "pause"} -
   a `mini007_pending` object. Use \code{\link{is_pending}()} to check.
 }
+}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Workflow-resume_from"></a>}}
+\if{latex}{\out{\hypertarget{method-Workflow-resume_from}{}}}
+\subsection{Method \code{resume_from()}}{
+Go on with a run saved in a checkpoint file.
+
+A run started with \code{$run(input, checkpoint = "run.rds")} is saved
+after every step. If it failed, was interrupted or R was restarted,
+rebuild the workflow (with the same Stations), then call
+\code{$resume_from("run.rds")}: the run goes on from the first Station
+that did not finish, with the output of the last one that did. The
+Stations' agents start with the conversation they have in this
+session, not the one they had before the restart.
+
+A run paused at an HITL step (\code{hitl_mode = "pause"}) is saved
+too: give `action` (and `value`) to answer it, as with
+\code{$resume()}; without `action`, the pending request is returned
+again.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Workflow$resume_from(
+  checkpoint,
+  action = NULL,
+  value = NULL,
+  stream = FALSE,
+  on_event = NULL
+)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{checkpoint}}{`[character(1)]` The checkpoint file.}
+
+\item{\code{action}}{`[character(1) | NULL]` For a run paused at an HITL step:
+`"continue"`, `"edit"` or `"abort"`, as in \code{$resume()}.}
+
+\item{\code{value}}{`[character(1) | NULL]` With \code{action = "edit"}: the
+replacement output.}
+
+\item{\code{stream}}{`[logical(1)]` Whether to stream the rest of the run.}
+
+\item{\code{on_event}}{`[function | NULL]` Callback receiving each
+`mini007_event`. Supplying it implies \code{stream = TRUE}.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+The output of the run (for a run that had already finished,
+  the saved output), or a `mini007_pending` object.
+}
+\subsection{Examples}{
+\if{html}{\out{<div class="r example copy">}}
+\preformatted{wf <- Workflow$new("guide")
+wf$add_station("draft", function(x) paste("Draft about", x))
+wf$add_station("polish", function(x) paste("Polished:", x))
+wf$add_route("draft", "polish")
+checkpoint <- tempfile(fileext = ".rds")
+wf$run("Tlemcen", checkpoint = checkpoint)
+wf$resume_from(checkpoint)
+}
+\if{html}{\out{</div>}}
+
+}
+
 }
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Workflow-resume"></a>}}

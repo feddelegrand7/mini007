@@ -70,7 +70,8 @@ find_agents <- function(handler) {
 agent_state_fields <- c(
   "cost", "budget_warned", "trace", "last_plan", "routing_history",
   "agents_interaction", "plan", "prompt_for_plan", "agents_for_plan",
-  "dialog_history", "broadcast_history", "transcript", "blueprint"
+  "dialog_history", "broadcast_history", "transcript", "blueprint",
+  "todos", "notes", "last_task", "approved_tools"
 )
 
 # In a daemon: the state of each agent the handler can reach, as a list keyed

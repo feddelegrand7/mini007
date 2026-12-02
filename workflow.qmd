@@ -555,6 +555,80 @@ synchronously from inside a `Workflow` Station or a `LeadAgent` step, and
 neither knows how to hand a paused run back to you — `$invoke()` raises an
 error if the wrapped workflow pauses.
 
+## Checkpoints: going on after a failure
+
+A long workflow may fail half way: a provider is down, a key runs out of
+credit, the laptop goes to sleep, R crashes. Give `$run()` a `checkpoint`
+file, and the run is saved after every step. When it stops, it can go on from
+where it stopped instead of starting over, so the Stations already done (and
+the LLM calls they made) are not paid for twice.
+
+Here the second Station fails the first time, as an unreachable provider
+would:
+
+```{r}
+provider_down <- TRUE
+
+wilaya_report <- Workflow$new("wilaya_report")
+wilaya_report$add_station("research", function(wilaya) {
+  cat("  research runs\n")
+  paste(wilaya, "is a wilaya of north-western Algeria; its capital is the birthplace of Rai music.")
+})
+wilaya_report$add_station("write", function(facts) {
+  cat("  write runs\n")
+  if (provider_down) stop("the LLM provider could not be reached")
+  paste("Report:", facts)
+})
+wilaya_report$add_station("translate", function(report) {
+  cat("  translate runs\n")
+  paste(report, "(traduit en français)")
+})
+wilaya_report$add_route("research", "write")
+wilaya_report$add_route("write", "translate")
+
+checkpoint <- tempfile(fileext = ".rds")
+
+result <- tryCatch(
+  wilaya_report$run("Oran", checkpoint = checkpoint),
+  error = function(e) conditionMessage(e)
+)
+result
+```
+
+The checkpoint holds the run as it was after the last step that finished:
+
+```{r}
+saved <- readRDS(checkpoint)
+saved$status
+saved$state$current
+saved$state$current_input
+```
+
+Once the provider is back, `$resume_from()` goes on from the Station that
+failed, with the output of the one before it. `research` does not run again:
+
+```{r}
+provider_down <- FALSE
+wilaya_report$resume_from(checkpoint)
+```
+
+A few things to know:
+
+- **After a restart.** The checkpoint is a file, so it survives the R
+  session. In a new session, build the workflow again with the same code
+  (the same Station names), then call `$resume_from(checkpoint)`.
+- **Running the same script again.** When the checkpoint holds an unfinished
+  run of the same workflow with the same input, `$run(input, checkpoint = ...)`
+  picks it up by itself. A finished run, or another input, starts over.
+- **Paused runs.** A run paused for a human (`hitl_mode = "pause"`) is saved
+  too. In a new session, `$resume_from(checkpoint)` gives the pending request
+  back, and `$resume_from(checkpoint, action = "continue")` (or `"edit"` with
+  a `value`, or `"abort"`) answers it.
+- **What is saved.** The input and output of every step, the Station to run
+  next and its input: plain text, no agents, no functions, no credentials.
+  The agents of the Stations start with the conversation they have in the
+  current session.
+
 ## Checking a workflow
 
 `$validate()` checks a workflow before you run it. It looks at the

@@ -327,6 +327,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <a class="dropdown-item" href="./architect.html">
  <span class="dropdown-text">ArchitectAgent</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="./taskagent.html">
+ <span class="dropdown-text">TaskAgent</span></a>
+  </li>  
     </ul>
   </li>
   <li class="nav-item dropdown ">
@@ -401,6 +405,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul class="collapse">
   <li><a href="#non-blocking-hitl-pause-and-resume" id="toc-non-blocking-hitl-pause-and-resume" class="nav-link" data-scroll-target="#non-blocking-hitl-pause-and-resume">Non-blocking HITL: pause and resume</a></li>
   </ul></li>
+  <li><a href="#checkpoints-going-on-after-a-failure" id="toc-checking-a-workflow" class="nav-link" data-scroll-target="#checkpoints-going-on-after-a-failure">Checkpoints: going on after a failure</a></li>
   <li><a href="#checking-a-workflow" id="toc-checking-a-workflow" class="nav-link" data-scroll-target="#checking-a-workflow">Checking a workflow</a></li>
   <li><a href="#visualising-a-workflow" id="toc-visualising-a-workflow" class="nav-link" data-scroll-target="#visualising-a-workflow">Visualising a workflow</a></li>
   <li><a href="#per-station-retry" id="toc-per-station-retry" class="nav-link" data-scroll-target="#per-station-retry">Per-station retry</a>
@@ -1147,6 +1152,87 @@ travellers never set foot on.
 <p>If the workflow has more HITL steps ahead, <code>$resume()</code> returns another <code>mini007_pending</code> object instead of the final result — so a caller typically loops <code>while (is_pending(result))</code>, persisting <code>result$request_id</code> between iterations, until a plain character string comes back.</p>
 <p>Note that a <code>Workflow</code> wrapped as a <code>WorkflowAgent</code> (via <code>$as_agent()</code>) must keep <code>mode = "console"</code> (the default): a <code>WorkflowAgent</code> is invoked synchronously from inside a <code>Workflow</code> Station or a <code>LeadAgent</code> step, and neither knows how to hand a paused run back to you — <code>$invoke()</code> raises an error if the wrapped workflow pauses.</p>
 </section>
+</section>
+<section id="checkpoints-going-on-after-a-failure" class="level2">
+<h2 class="anchored" data-anchor-id="checkpoints-going-on-after-a-failure">Checkpoints: going on after a failure</h2>
+<p>A long workflow may fail half way: a provider is down, a key runs out of credit, the laptop goes to sleep, R crashes. Give <code>$run()</code> a <code>checkpoint</code> file, and the run is saved after every step. When it stops, it can go on from where it stopped instead of starting over, so the Stations already done (and the LLM calls they made) are not paid for twice.</p>
+<p>Here the second Station fails the first time, as an unreachable provider would:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbck1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbck1-1"><a href="#cbck1-1" aria-hidden="true" tabindex="-1"></a>provider_down <span class="ot">&lt;-</span> <span class="cn">TRUE</span></span>
+<span id="cbck1-2"><a href="#cbck1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cbck1-3"><a href="#cbck1-3" aria-hidden="true" tabindex="-1"></a>wilaya_report <span class="ot">&lt;-</span> Workflow<span class="sc">$</span><span class="fu">new</span>(<span class="st">"wilaya_report"</span>)</span>
+<span id="cbck1-4"><a href="#cbck1-4" aria-hidden="true" tabindex="-1"></a>wilaya_report<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"research"</span>, <span class="cf">function</span>(wilaya) {</span>
+<span id="cbck1-5"><a href="#cbck1-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"  research runs</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cbck1-6"><a href="#cbck1-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste</span>(wilaya, <span class="st">"is a wilaya of north-western Algeria; its capital is the birthplace of Rai music."</span>)</span>
+<span id="cbck1-7"><a href="#cbck1-7" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cbck1-8"><a href="#cbck1-8" aria-hidden="true" tabindex="-1"></a>wilaya_report<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"write"</span>, <span class="cf">function</span>(facts) {</span>
+<span id="cbck1-9"><a href="#cbck1-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"  write runs</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cbck1-10"><a href="#cbck1-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (provider_down) <span class="fu">stop</span>(<span class="st">"the LLM provider could not be reached"</span>)</span>
+<span id="cbck1-11"><a href="#cbck1-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste</span>(<span class="st">"Report:"</span>, facts)</span>
+<span id="cbck1-12"><a href="#cbck1-12" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cbck1-13"><a href="#cbck1-13" aria-hidden="true" tabindex="-1"></a>wilaya_report<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"translate"</span>, <span class="cf">function</span>(report) {</span>
+<span id="cbck1-14"><a href="#cbck1-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"  translate runs</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cbck1-15"><a href="#cbck1-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste</span>(report, <span class="st">"(traduit en français)"</span>)</span>
+<span id="cbck1-16"><a href="#cbck1-16" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cbck1-17"><a href="#cbck1-17" aria-hidden="true" tabindex="-1"></a>wilaya_report<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"research"</span>, <span class="st">"write"</span>)</span>
+<span id="cbck1-18"><a href="#cbck1-18" aria-hidden="true" tabindex="-1"></a>wilaya_report<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"write"</span>, <span class="st">"translate"</span>)</span>
+<span id="cbck1-19"><a href="#cbck1-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cbck1-20"><a href="#cbck1-20" aria-hidden="true" tabindex="-1"></a>checkpoint <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rds"</span>)</span>
+<span id="cbck1-21"><a href="#cbck1-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cbck1-22"><a href="#cbck1-22" aria-hidden="true" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">tryCatch</span>(</span>
+<span id="cbck1-23"><a href="#cbck1-23" aria-hidden="true" tabindex="-1"></a>  wilaya_report<span class="sc">$</span><span class="fu">run</span>(<span class="st">"Oran"</span>, <span class="at">checkpoint =</span> checkpoint),</span>
+<span id="cbck1-24"><a href="#cbck1-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">error =</span> <span class="cf">function</span>(e) <span class="fu">conditionMessage</span>(e)</span>
+<span id="cbck1-25"><a href="#cbck1-25" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  research runs</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  write runs</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbck4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbck4-1"><a href="#cbck4-1" aria-hidden="true" tabindex="-1"></a>result</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "the LLM provider could not be reached"</code></pre>
+</div>
+</div>
+<p>The checkpoint holds the run as it was after the last step that finished:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbck6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbck6-1"><a href="#cbck6-1" aria-hidden="true" tabindex="-1"></a>saved <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(checkpoint)</span>
+<span id="cbck6-2"><a href="#cbck6-2" aria-hidden="true" tabindex="-1"></a>saved<span class="sc">$</span>status</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "failed"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbck8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbck8-1"><a href="#cbck8-1" aria-hidden="true" tabindex="-1"></a>saved<span class="sc">$</span>state<span class="sc">$</span>current</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "write"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbck10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbck10-1"><a href="#cbck10-1" aria-hidden="true" tabindex="-1"></a>saved<span class="sc">$</span>state<span class="sc">$</span>current_input</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Oran is a wilaya of north-western Algeria; its capital is the birthplace of Rai music."</code></pre>
+</div>
+</div>
+<p>Once the provider is back, <code>$resume_from()</code> goes on from the Station that failed, with the output of the one before it. <code>research</code> does not run again:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cbck12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cbck12-1"><a href="#cbck12-1" aria-hidden="true" tabindex="-1"></a>provider_down <span class="ot">&lt;-</span> <span class="cn">FALSE</span></span>
+<span id="cbck12-2"><a href="#cbck12-2" aria-hidden="true" tabindex="-1"></a>wilaya_report<span class="sc">$</span><span class="fu">resume_from</span>(checkpoint)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  write runs</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  translate runs</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Report: Oran is a wilaya of north-western Algeria; its capital is the birthplace of Rai music. (traduit en français)"</code></pre>
+</div>
+</div>
+<p>A few things to know:</p>
+<ul>
+<li><strong>After a restart.</strong> The checkpoint is a file, so it survives the R session. In a new session, build the workflow again with the same code (the same Station names), then call <code>$resume_from(checkpoint)</code>.</li>
+<li><strong>Running the same script again.</strong> When the checkpoint holds an unfinished run of the same workflow with the same input, <code>$run(input, checkpoint = ...)</code> picks it up by itself. A finished run, or another input, starts over.</li>
+<li><strong>Paused runs.</strong> A run paused for a human (<code>hitl_mode = "pause"</code>) is saved too. In a new session, <code>$resume_from(checkpoint)</code> gives the pending request back, and <code>$resume_from(checkpoint, action = "continue")</code> (or <code>"edit"</code> with a <code>value</code>, or <code>"abort"</code>) answers it.</li>
+<li><strong>What is saved.</strong> The input and output of every step, the Station to run next and its input: plain text, no agents, no functions, no credentials. The agents of the Stations start with the conversation they have in the current session.</li>
+</ul>
+
+
 </section>
 <section id="checking-a-workflow" class="level2">
 <h2 class="anchored" data-anchor-id="checking-a-workflow">Checking a workflow</h2>

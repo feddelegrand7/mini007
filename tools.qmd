@@ -96,3 +96,13 @@ weather_agent$invoke(
   prompt = "what is the current weather in Tokyo?"
 )
 ```
+
+### Code mode
+
+An agent with several tools usually calls them one at a time: one call per
+city, per document, per lookup, each a round trip to the LLM. With
+`$set_code_mode()`, the agent gets a single tool, `run_r_code`, and writes R
+code that calls its tools as R functions, loops over the items and combines
+the results, often in a single call. See [Code mode](taskagent.qmd#code-mode)
+on the TaskAgent page for an example, and for what to know before turning it
+on: the code runs in your R session.

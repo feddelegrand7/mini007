@@ -1,5 +1,63 @@
 # mini007 0.6.0
 
+#### TaskAgent: long, multi-step tasks
+
+- New `TaskAgent` class, a `ReActAgent` built to carry a long task through
+  to the end. For a task with several steps it first writes a todo list
+  (built-in `write_todos` tool), then works through it, marking each item
+  `in_progress` and `done`. The list is in `$todos` (`$print_todos()`).
+- Rounds: when the agent answers while items of its todo list are not done,
+  it is sent back to work on them, up to `max_rounds` rounds. `$trace`
+  covers every round, and `$last_task` sums the task up.
+- Notes: the agent saves what it will need later with `save_note` and reads
+  it back with `read_note`. With a `workspace` folder, notes are also
+  Markdown files there, loaded again by the next `TaskAgent` that uses the
+  folder. `$clear_notes()` deletes them.
+- Compaction: before each round, a conversation longer than
+  `max_context_tokens` has its older part replaced by a summary, written on
+  a blank copy of the chat (its cost is added to the agent's); the last
+  `keep_recent` messages are kept. `$compact()` does it on demand.
+- Tool approval: calls to the tools named in `require_approval` wait for a
+  human's yes, no or always (do not ask again for this tool), in the
+  console or through your own `approve` function. A refused call is
+  reported to the LLM, which carries on without it.
+- While streaming, it also sends `"round_started"`, `"todos_updated"` and
+  `"context_compacted"` events.
+
+#### Code mode
+
+- `$set_code_mode()` (every agent has it): the agent's tools are no longer
+  offered one by one; the LLM gets a single tool, `run_r_code`, and writes R
+  code that calls them as R functions and combines their results, often in
+  one call instead of one per item. A paragraph asking for that is added to
+  the system prompt while code mode is on.
+- The code runs in this R session, in an environment kept between calls
+  (by default a child of the global environment, or the `envir` you give).
+  Printed output, messages and warnings go back to the LLM; an error goes
+  back with the output printed before it; a call is stopped after `timeout`
+  seconds. The code is not sandboxed: use it with models you trust, or with
+  a `TaskAgent` that asks before each `run_r_code` call.
+
+#### Workflow checkpoints
+
+- `Workflow$run(input, checkpoint = "run.rds")` saves the run after every
+  step. After a failure, an interruption or a restart of R, rebuild the
+  workflow and call `$resume_from("run.rds")`: the run goes on from the
+  Station that did not finish, and the Stations already done (and their LLM
+  calls) are not run again. Running the same script again with the same
+  input picks the run up by itself.
+- Runs paused for a human (`hitl_mode = "pause"`) are saved too:
+  `$resume_from()` gives the pending request back, or answers it with
+  `action` (and `value`).
+- A checkpoint holds plain data only: the steps' inputs and outputs and
+  what to run next, never agents, functions or credentials.
+
+#### Other changes
+
+- Removing a tool from an agent now also removes it from the LLM: ellmer's
+  `$register_tools()` only adds tools, so a removed tool could still be
+  called.
+
 #### Drawing workflows and plans
 
 - `Workflow$visualize()` has a new look. It is drawn left to right

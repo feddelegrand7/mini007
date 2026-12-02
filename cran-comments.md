@@ -1,5 +1,5 @@
 ── R CMD check results ──────────── mini007 0.6.0 ────
-Duration: 27.6s
+Duration: 32.9s
 
 ❯ checking for future file timestamps ... NOTE
   unable to verify current time

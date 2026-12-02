@@ -416,6 +416,81 @@ Agent <- R6::R6Class(
     },
 
     #' @description
+    #' Turns code mode on or off. In code mode, the agent's tools are not
+    #' offered to the LLM one by one: it gets a single tool, `run_r_code`,
+    #' and writes R code that calls its tools as R functions, under their own
+    #' names, and combines their results with loops, conditions or data
+    #' frames. A short paragraph asking for one script rather than one call
+    #' per item is added to the system prompt while code mode is on. One tool call can then do the work of many (look up ten
+    #' cities, compare them, keep the best three), which saves round trips
+    #' and tokens.
+    #'
+    #' The code runs in this R session, in an environment that is kept
+    #' between calls, so variables persist. Printed output, messages and
+    #' warnings are sent back to the LLM; an error is sent back with the
+    #' output printed before it, so that the LLM can fix its code. A call that
+    #' runs longer than `timeout` seconds is stopped (code waiting on the
+    #' network may only stop once the wait is over).
+    #'
+    #' The code is not sandboxed: it can do anything R can do on this
+    #' machine. Use code mode with models and prompts you trust, or ask for
+    #' approval before each run (see [TaskAgent]'s `require_approval`).
+    #'
+    #' @param enabled `[logical(1)]` `TRUE` to turn code mode on, `FALSE` to
+    #'   go back to calling the tools one by one.
+    #' @param timeout `[numeric(1)]` Time limit of one `run_r_code` call, in
+    #'   seconds. Defaults to 30.
+    #' @param envir `[environment | NULL]` Where the code runs. By default, a
+    #'   new environment whose parent is the global environment, so that the
+    #'   code can use attached packages and read the session's objects, while
+    #'   the variables it creates stay out of the global environment. Pass an
+    #'   environment to share objects with the code, or to read what it made.
+    #' @return The agent, invisibly.
+    #' @examples \dontrun{
+    #' wilaya_population <- ellmer::tool(
+    #'   function(wilaya) c(Oran = 1584607, Constantine = 938475, Annaba = 609499)[[wilaya]],
+    #'   name = "wilaya_population",
+    #'   description = "Population of an Algerian wilaya (2008 census).",
+    #'   arguments = list(wilaya = ellmer::type_string("The wilaya, eg. 'Oran'."))
+    #' )
+    #' analyst <- ReActAgent$new(
+    #'   name = "analyst",
+    #'   instruction = "You answer questions about Algerian wilayas.",
+    #'   llm_object = ellmer::chat("openai/gpt-4.1-mini", echo = "none"),
+    #'   tools = list(wilaya_population)
+    #' )
+    #' analyst$set_code_mode()
+    #' analyst$invoke("Rank Oran, Constantine and Annaba by population.")
+    #' analyst$print_trace()
+    #' }
+    set_code_mode = function(enabled = TRUE, timeout = 30, envir = NULL) {
+      checkmate::assert_flag(enabled)
+      checkmate::assert_number(timeout, lower = 0.1, finite = TRUE)
+      if (!is.null(envir)) checkmate::assert_environment(envir)
+
+      if (enabled) {
+        if (is.null(envir)) {
+          envir <- if (is.environment(private$.code_env)) {
+            private$.code_env
+          } else {
+            new.env(parent = globalenv())
+          }
+        }
+        private$.code_env <- envir
+        self$code_mode <- list(enabled = TRUE, timeout = timeout)
+        cli::cli_alert_success(
+          "{self$name}: code mode on. The LLM calls its tools from R code with {.code run_r_code}."
+        )
+      } else {
+        self$code_mode <- list(enabled = FALSE, timeout = timeout)
+        cli::cli_alert_success("{self$name}: code mode off.")
+      }
+      private$.update_llm_tools()
+      private$.apply_code_mode_prompt()
+      invisible(self)
+    },
+
+    #' @description
     #' Set a budget to a specific agent, if the budget is reached, an error will be thrown
     #'
     #' @param amount_in_usd Numerical value denoting the amount to set for the budget,
@@ -669,6 +744,7 @@ Agent <- R6::R6Class(
         list(role = "system", content = new_system_prompt)
       )
       private$.set_turns_from_messages()
+      private$.apply_code_mode_prompt()
 
       cli::cli_alert_success("Conversation history summarised and appended to system prompt.")
       cli::cli_alert_info("Summary: {substr(summary, 1, 100)}...")
@@ -703,6 +779,7 @@ Agent <- R6::R6Class(
 
       private$._messages[[1]]$content <- new_instruction
       private$.set_turns_from_messages()
+      private$.apply_code_mode_prompt()
 
       cli::cli_alert_success("Instruction successfully updated")
       cli::cli_alert_info("Old: {substr(old_instruction, 1, 50)}...")
@@ -1433,7 +1510,10 @@ Agent <- R6::R6Class(
     #'@field last_plan The last run of \code{$plan_and_execute()}: a list with
     #'  the `prompt`, a `steps` data frame (`step`, `task`, `result`), the
     #'  final `answer` and a `timestamp`. `NULL` before the first run.
-    last_plan = NULL
+    last_plan = NULL,
+    #'@field code_mode Whether code mode is on, and its time limit: a list
+    #'  with `enabled` and `timeout`. Set with \code{$set_code_mode()}.
+    code_mode = list(enabled = FALSE, timeout = 30)
 
   ),
 
@@ -1477,6 +1557,8 @@ Agent <- R6::R6Class(
       default_tool_description(self$name, role)
     },
     ._messages = NULL,
+    # Where code mode runs the LLM's code (see $set_code_mode()).
+    .code_env = NULL,
     # Synchronization control flag to prevent infinite recursion between
     # messages and turns. When TRUE, allows normal sync operations.
     # When FALSE, prevents .set_turns_from_messages() from executing.
@@ -2031,17 +2113,42 @@ Agent <- R6::R6Class(
       }
     },
 
-    .update_llm_tools = function() {
-      if (length(self$tools) > 0) {
-        tool_list <- unname(self$tools)
-        suppressMessages({
-          self$llm_object$register_tools(tool_list)
-        })
-      } else {
-        suppressMessages({
-          self$llm_object$set_tools(list())
-        })
+    # Adds the code mode paragraph to the system prompt while code mode is
+    # on, and takes it away when it is off.
+    .apply_code_mode_prompt = function() {
+      current <- self$llm_object$get_system_prompt()
+      if (is.null(current)) current <- self$instruction
+      base <- strip_code_mode_prompt(current)
+      prompt <- if (isTRUE(self$code_mode$enabled)) paste0(base, code_mode_prompt) else base
+      if (identical(prompt, current)) return(invisible())
+      self$llm_object$set_system_prompt(value = prompt)
+      if (length(private$._messages) && identical(private$._messages[[1]]$role, "system")) {
+        private$._messages[[1]]$content <- prompt
       }
+      invisible()
+    },
+
+    # The tools the LLM is given: the registered tools, or, in code mode,
+    # the one tool that runs R code calling them.
+    .llm_tool_list = function() {
+      if (isTRUE(self$code_mode$enabled)) {
+        return(list(code_tool(unname(self$tools), private$.code_env, self$code_mode$timeout)))
+      }
+      unname(self$tools)
+    },
+
+    # Replaces the LLM's tools, so that removed tools are gone too (ellmer's
+    # $register_tools() only adds).
+    .update_llm_tools = function() {
+      tool_list <- private$.llm_tool_list()
+      names(tool_list) <- vapply(tool_list, function(tool) tool@name, character(1))
+      suppressMessages({
+        if (is.function(self$llm_object$set_tools)) {
+          self$llm_object$set_tools(tool_list)
+        } else {
+          self$llm_object$register_tools(tool_list)
+        }
+      })
     }
   )
 )

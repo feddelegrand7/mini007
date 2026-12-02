@@ -322,6 +322,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <a class="dropdown-item" href="./architect.html">
  <span class="dropdown-text">ArchitectAgent</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="./taskagent.html">
+ <span class="dropdown-text">TaskAgent</span></a>
+  </li>  
     </ul>
   </li>
   <li class="nav-item dropdown ">
@@ -384,6 +388,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
    
   <ul>
   <li><a href="#tool-generation" id="toc-tool-generation" class="nav-link active" data-scroll-target="#tool-generation">Tool Generation</a></li>
+  <li><a href="#code-mode" id="toc-code-mode" class="nav-link" data-scroll-target="#code-mode">Code mode</a></li>
   </ul>
 </nav>
     </div>
@@ -508,6 +513,10 @@ clear, and the observation time is 23:15.</code></pre>
 </div>
 
 
+</section>
+<section id="code-mode" class="level3">
+<h3 class="anchored" data-anchor-id="code-mode">Code mode</h3>
+<p>An agent with several tools usually calls them one at a time: one call per city, per document, per lookup, each a round trip to the LLM. With <code>$set_code_mode()</code>, the agent gets a single tool, <code>run_r_code</code>, and writes R code that calls its tools as R functions, loops over the items and combines the results, often in a single call. See <a href="./taskagent.html#code-mode">Code mode</a> on the TaskAgent page for an example, and for what to know before turning it on: the code runs in your R session.</p>
 </section>
 
 </main> <!-- /main -->

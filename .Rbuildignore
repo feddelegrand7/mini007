@@ -34,3 +34,4 @@
 ^logo\.svg$
 ^_landing\.html$
 ^\.wrangler$
+^taskagent\.qmd$

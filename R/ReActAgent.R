@@ -67,7 +67,7 @@ ReActAgent <- R6::R6Class(
 
       super$initialize(
         name = name,
-        instruction = react_system_prompt(instruction),
+        instruction = private$.system_prompt(instruction),
         llm_object = llm_object,
         budget = budget
       )
@@ -99,9 +99,9 @@ ReActAgent <- R6::R6Class(
     #' @return The final answer as a character string, or, with `type`, the
     #'   structured data.
     invoke = function(prompt, stream = FALSE, on_event = NULL, type = NULL) {
-      if (length(self$tools) == 0) {
+      if (length(private$.llm_tool_list()) == 0) {
         cli::cli_abort(c(
-          "ReActAgent {.val {self$name}} has no tools.",
+          "{class(self)[[1]]} {.val {self$name}} has no tools.",
           "i" = "Register tools with {.code $register_tools()} before invoking it."
         ))
       }
@@ -154,7 +154,7 @@ ReActAgent <- R6::R6Class(
     update_instruction = function(new_instruction) {
       checkmate::assert_string(new_instruction)
       self$role <- new_instruction
-      super$update_instruction(react_system_prompt(new_instruction))
+      super$update_instruction(private$.system_prompt(new_instruction))
     },
 
     #' @description
@@ -214,6 +214,9 @@ ReActAgent <- R6::R6Class(
 
   private = list(
     .limit_reached = FALSE,
+
+    # The system prompt built from the agent's role.
+    .system_prompt = function(role) react_system_prompt(role),
 
     # Watches tool calls during one run and enforces `max_steps`. ellmer
     # records the assistant turn before running its tool calls, so a change

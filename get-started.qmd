@@ -19,7 +19,7 @@ library(mini007)
 ## Overview
 
 `mini007` is a lightweight and extensible R framework for building multi-agent
-AI systems. It provides six complementary classes that can be used
+AI systems. It provides seven complementary classes that can be used
 independently or combined to tackle complex tasks that benefit from
 specialised, collaborating LLM workers:
 
@@ -30,6 +30,7 @@ specialised, collaborating LLM workers:
 | `LeadAgent` | Splits a complex task into subtasks and delegates each one to the best agent |
 | `RouterAgent` | Sends each request, whole, to the one agent best suited to it |
 | `ArchitectAgent` | Interviews you, then designs and builds the agents and the workflow you need |
+| `TaskAgent` | Carries a long task to the end with a todo list, notes, compaction and tool approval |
 | `Workflow` | A pipeline of stations and routes whose order you control |
 
 > `mini007` relies heavily on the excellent
@@ -49,8 +50,15 @@ specialised, collaborating LLM workers:
 - 🏗️ **Design by interview**: `ArchitectAgent` asks what you need, then
   picks the agents, their models, effort levels and tools (writing new ones
   when needed), and what runs in parallel, and builds the workflow.
+- 📋 **Long tasks**: `TaskAgent` plans the work as a todo list and works
+  through it, keeps notes on disk, summarises its older messages when the
+  conversation grows too long, and asks before running the tools you name.
+- 🧮 **Code mode**: any agent can call its tools from R code it writes,
+  looping over items and combining results in a single tool call.
 - 🔀 **Sequential pipelines**: `Workflow` gives you explicit control over
   execution order, branching logic, and which handler runs at each step.
+- 💾 **Checkpoints**: a workflow run saved after every step goes on from
+  where it stopped after a failure or a restart of R.
 - 💾 **Caching**: workflow station results are cached by input so subsequent
   runs skip redundant LLM calls.
 - 🔧 **Tool support**: register `ellmer` tools on any agent, or generate new
@@ -297,6 +305,42 @@ Notable methods:
 
 ---
 
+### `TaskAgent`
+
+A `TaskAgent` is a `ReActAgent` for long tasks. It writes a todo list and
+works through it, round after round, until every item is done. It saves
+notes (to a folder, if you give it one), summarises its older messages when
+the conversation grows too long, and waits for your approval before calling
+the tools you name.
+
+```{r}
+#| eval: false
+guide <- TaskAgent$new(
+  name             = "guide",
+  instruction      = "You write short travel guides about Algeria.",
+  llm_object       = llm,
+  tools            = list(monument_info),
+  workspace        = "guide-notes",
+  require_approval = "monument_info"
+)
+
+guide$invoke("Prepare a one-day guide to Algiers: the Casbah, the Martyrs' Memorial and the Jardin d'Essai.")
+guide$todos
+```
+
+Notable methods and settings:
+
+| Method / argument | Purpose |
+|---|---|
+| `$invoke(prompt)` | Work on the task, round after round, until the todo list is done |
+| `$todos`, `$print_todos()` | The todo list of the current or last task |
+| `$notes`, `$clear_notes()` | The notes the agent saved; `workspace` keeps them on disk |
+| `$compact()` | Summarise the older messages now (it happens on its own past `max_context_tokens`) |
+| `require_approval`, `approve` | The tools whose calls wait for a human's yes, no or always |
+| `$set_code_mode()` | Call the tools from R code (any agent has it) |
+
+---
+
 ### `Workflow`
 
 A `Workflow` is a predefined, sequential pipeline of **Stations** connected by
@@ -389,8 +433,9 @@ The **Agents** and **Guides** menus in the top bar lead to every page:
 - **LeadAgent** — multi-agent orchestration, broadcasting, HITL, and agent dialog.
 - **RouterAgent** — send each request, whole, to the one agent best suited to it.
 - **ArchitectAgent** — describe what you need, answer a few questions, and get the agents and workflow built for you.
+- **TaskAgent** — long tasks with a todo list, notes, compaction, tool approval, and code mode.
 - **Tools** — building and registering custom tools.
-- **Workflow** — sequential pipelines, conditional routing, caching, and nesting.
+- **Workflow** — sequential pipelines, conditional routing, caching, nesting, and checkpoints.
 - **Streaming** — real-time tokens, tool calls, and progress events for agents, workflows, and lead agents.
 - **Learning** — validation, reassignment, track records, and lessons that carry over between sessions.
 - **Testing** — utilities for writing tests against LLM responses.

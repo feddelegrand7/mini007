@@ -270,12 +270,20 @@ Workflow <- R6::R6Class(
     #' @param on_event `[function | NULL]` Callback receiving each
     #'   `mini007_event`. Supplying it implies \code{stream = TRUE}. Raising an
     #'   error inside it cancels the run.
+    #' @param checkpoint `[character(1) | NULL]` A file (eg. `"run.rds"`)
+    #'   where the run is saved after every step, so that it can go on after
+    #'   a failure, an interruption or a restart of R instead of starting
+    #'   over. When the file holds an unfinished run of this workflow with
+    #'   the same `input`, \code{$run()} picks it up where it stopped: the
+    #'   Stations already done are not run again. See
+    #'   \code{$resume_from()}. `NULL` (the default) saves nothing.
     #'
     #' @return `[character(1)]` The output of the last Station executed, or -
     #'   if execution reaches an HITL step while \code{hitl_mode = "pause"} -
     #'   a `mini007_pending` object. Use \code{\link{is_pending}()} to check.
-    run = function(input, stream = FALSE, on_event = NULL) {
+    run = function(input, stream = FALSE, on_event = NULL, checkpoint = NULL) {
       checkmate::assert_string(input)
+      checkmate::assert_string(checkpoint, null.ok = TRUE)
       on_event <- resolve_on_event(stream, on_event)
 
       if (length(private$.stations) == 0L) {
@@ -305,19 +313,92 @@ Workflow <- R6::R6Class(
         )
       }
 
+      if (!is.null(checkpoint) && file.exists(checkpoint)) {
+        saved <- read_checkpoint(checkpoint)
+        if (identical(saved$workflow, self$name) && !identical(saved$status, "complete") &&
+            identical(saved$state$original_input, input)) {
+          cli::cli_alert_info(
+            "Picking up the unfinished run saved in {.file {checkpoint}} (after step {saved$state$steps_taken})."
+          )
+          return(private$.continue_checkpoint(saved, checkpoint, NULL, NULL, on_event))
+        }
+      }
+
       cli::cli_rule(left = glue::glue("Workflow: {self$name}"))
 
       emit_event(on_event, new_event(
         "workflow_started", self$name, input = input, entry = entry
       ))
 
-      private$.execute(list(
+      state <- list(
         current        = entry,
         current_input  = input,
         original_input = input,
         trace          = list(),
         steps_taken    = 0L
-      ), on_event = on_event)
+      )
+      if (!is.null(checkpoint)) private$.save_checkpoint(checkpoint, "running", state)
+
+      private$.execute(state, on_event = on_event, checkpoint = checkpoint)
+    },
+
+    # -- resume_from -------------------------------------------------------
+
+    #' @description Go on with a run saved in a checkpoint file.
+    #'
+    #' A run started with \code{$run(input, checkpoint = "run.rds")} is saved
+    #' after every step. If it failed, was interrupted or R was restarted,
+    #' rebuild the workflow (with the same Stations), then call
+    #' \code{$resume_from("run.rds")}: the run goes on from the first Station
+    #' that did not finish, with the output of the last one that did. The
+    #' Stations' agents start with the conversation they have in this
+    #' session, not the one they had before the restart.
+    #'
+    #' A run paused at an HITL step (\code{hitl_mode = "pause"}) is saved
+    #' too: give `action` (and `value`) to answer it, as with
+    #' \code{$resume()}; without `action`, the pending request is returned
+    #' again.
+    #'
+    #' @param checkpoint `[character(1)]` The checkpoint file.
+    #' @param action `[character(1) | NULL]` For a run paused at an HITL step:
+    #'   `"continue"`, `"edit"` or `"abort"`, as in \code{$resume()}.
+    #' @param value `[character(1) | NULL]` With \code{action = "edit"}: the
+    #'   replacement output.
+    #' @param stream `[logical(1)]` Whether to stream the rest of the run.
+    #' @param on_event `[function | NULL]` Callback receiving each
+    #'   `mini007_event`. Supplying it implies \code{stream = TRUE}.
+    #'
+    #' @return The output of the run (for a run that had already finished,
+    #'   the saved output), or a `mini007_pending` object.
+    #' @examples
+    #' wf <- Workflow$new("guide")
+    #' wf$add_station("draft", function(x) paste("Draft about", x))
+    #' wf$add_station("polish", function(x) paste("Polished:", x))
+    #' wf$add_route("draft", "polish")
+    #' checkpoint <- tempfile(fileext = ".rds")
+    #' wf$run("Tlemcen", checkpoint = checkpoint)
+    #' wf$resume_from(checkpoint)
+    resume_from = function(checkpoint, action = NULL, value = NULL,
+                           stream = FALSE, on_event = NULL) {
+      checkmate::assert_string(checkpoint)
+      if (!is.null(action)) action <- match.arg(action, c("continue", "edit", "abort"))
+      if (identical(action, "edit")) checkmate::assert_string(value)
+      on_event <- resolve_on_event(stream, on_event)
+
+      if (!file.exists(checkpoint)) {
+        cli::cli_abort("There is no checkpoint file {.file {checkpoint}}.")
+      }
+      saved <- read_checkpoint(checkpoint)
+      if (!identical(saved$workflow, self$name)) {
+        cli::cli_abort(c(
+          "The checkpoint {.file {checkpoint}} is a run of workflow {.val {saved$workflow}}, not {.val {self$name}}."
+        ))
+      }
+      if (identical(saved$status, "complete")) {
+        cli::cli_alert_info("The run saved in {.file {checkpoint}} is already complete.")
+        return(saved$output)
+      }
+      private$.continue_checkpoint(saved, checkpoint, action, value, on_event)
     },
 
     # -- resume ------------------------------------------------------------
@@ -362,7 +443,8 @@ Workflow <- R6::R6Class(
       private$.execute(
         pending$state,
         resume_response = list(action = action, value = value),
-        on_event = on_event
+        on_event = on_event,
+        checkpoint = pending$checkpoint
       )
     },
 
@@ -632,6 +714,66 @@ Workflow <- R6::R6Class(
     .entry            = NULL,
     .parallel_groups  = list(),
     .pending          = list(),
+
+    # Saves the run to the checkpoint file: its status ("running",
+    # "awaiting_input", "complete" or "failed") and its state. The state is
+    # plain data: a parallel group is saved as the name of the Station it
+    # starts from, never as the group itself, whose merge function could
+    # carry agents (and their credentials) with it.
+    .save_checkpoint = function(path, status, state, output = NULL,
+                                error = NULL, pending = NULL) {
+      if (is.list(state$context) && identical(state$context$kind, "parallel")) {
+        state$context <- list(
+          kind = "parallel", from = state$context$parallel_group$from,
+          group_input = state$context$group_input
+        )
+      }
+      write_checkpoint(path, structure(list(
+        workflow = self$name, status = status, state = state,
+        output = output, error = error, pending = pending,
+        saved_at = Sys.time(),
+        mini007 = as.character(utils::packageVersion("mini007"))
+      ), class = "mini007_checkpoint"))
+    },
+
+    # Goes on with a saved run: answers its HITL request, gives the request
+    # back, or runs on from the first Station that did not finish.
+    .continue_checkpoint = function(saved, checkpoint, action, value, on_event) {
+      state <- saved$state
+      missing_stations <- setdiff(
+        c(state$current, vapply(state$trace, function(t) t$station, character(1))),
+        c(names(private$.stations), "parallel_group")
+      )
+      if (length(missing_stations)) {
+        cli::cli_abort(c(
+          "The checkpoint {.file {checkpoint}} does not match workflow {.val {self$name}}.",
+          "x" = "Unknown Station{?s}: {.val {missing_stations}}."
+        ))
+      }
+      if (is.list(state$context) && identical(state$context$kind, "parallel")) {
+        state$context$parallel_group <- private$.find_parallel_group(state$context$from)
+      }
+
+      if (identical(saved$status, "awaiting_input")) {
+        pending <- saved$pending
+        private$.pending[[pending$request_id]] <- list(state = state, checkpoint = checkpoint)
+        if (is.null(action)) {
+          cli::cli_alert_info("The saved run is waiting for a human's answer at step {pending$step}.")
+          return(pending)
+        }
+        return(self$resume(pending$request_id, action = action, value = value,
+                           on_event = on_event))
+      }
+
+      if (!is.null(saved$error)) {
+        cli::cli_alert_info("The saved run had stopped: {saved$error}")
+      }
+      cli::cli_rule(left = glue::glue("Workflow: {self$name} (resumed after step {state$steps_taken})"))
+      emit_event(on_event, new_event(
+        "workflow_resumed", self$name, step = state$steps_taken, station = state$current
+      ))
+      private$.execute(state, on_event = on_event, checkpoint = checkpoint)
+    },
 
     # Resolve the next Station given the current one and its output.
     # Conditional Routes are tried first (in insertion order); the first
@@ -944,7 +1086,10 @@ Workflow <- R6::R6Class(
     # `on_event` is the streaming callback of the current $run()/$resume()
     # call (NULL when not streaming); it is deliberately not part of `state`
     # so a resumed run streams to the callback given to $resume().
-    .execute = function(state, resume_response = NULL, on_event = NULL) {
+    .execute = function(state, resume_response = NULL, on_event = NULL,
+                        checkpoint = NULL) {
+      # What the checkpoint holds: the state after the last finished step.
+      last_state <- state[c("current", "current_input", "original_input", "trace", "steps_taken")]
       current        <- state$current
       current_input  <- state$current_input
       original_input <- state$original_input
@@ -1044,6 +1189,18 @@ Workflow <- R6::R6Class(
             output  = result
           )
 
+          last_state <- list(
+            current = next_station, current_input = result,
+            original_input = original_input, trace = trace,
+            steps_taken = steps_taken
+          )
+          if (!is.null(checkpoint)) {
+            private$.save_checkpoint(
+              checkpoint, if (is.null(next_station)) "complete" else "running",
+              last_state, output = if (is.null(next_station)) result
+            )
+          }
+
           if (is.null(next_station)) break
 
           current       <- next_station
@@ -1052,13 +1209,31 @@ Workflow <- R6::R6Class(
 
         list(status = "complete")
       }, error = function(e) {
+        if (!is.null(checkpoint)) {
+          try(private$.save_checkpoint(
+            checkpoint, "failed", last_state, error = conditionMessage(e)
+          ), silent = TRUE)
+        }
         if (!inherits(e, "mini007_stream_cancelled")) {
           emit_event(on_event, new_event(
             "workflow_failed", self$name,
             error = conditionMessage(e), step = steps_taken
           ))
         }
+      }, interrupt = function(e) {
+        if (!is.null(checkpoint)) {
+          try(private$.save_checkpoint(checkpoint, "failed", last_state,
+                                       error = "Interrupted."), silent = TRUE)
+        }
       }), mini007_workflow_pause = function(e) {
+        id <- e$pending$request_id
+        private$.pending[[id]]$checkpoint <- checkpoint
+        if (!is.null(checkpoint)) {
+          private$.save_checkpoint(
+            checkpoint, "awaiting_input", private$.pending[[id]]$state,
+            pending = e$pending
+          )
+        }
         list(status = "awaiting_input", pending = e$pending)
       })
 
@@ -1228,3 +1403,25 @@ WorkflowAgent <- R6::R6Class(
     }
   )
 )
+
+# Checkpoint files of Workflow runs. Written to a temporary file first, then
+# renamed, so that a crash while writing never leaves half a file.
+write_checkpoint <- function(path, checkpoint) {
+  dir <- dirname(path)
+  if (!dir.exists(dir)) dir.create(dir, recursive = TRUE)
+  tmp <- tempfile(".checkpoint-", tmpdir = dir, fileext = ".rds")
+  saveRDS(checkpoint, tmp)
+  if (!file.rename(tmp, path)) {
+    unlink(tmp)
+    cli::cli_abort("Could not write the checkpoint file {.file {path}}.")
+  }
+  invisible(path)
+}
+
+read_checkpoint <- function(path) {
+  checkpoint <- tryCatch(readRDS(path), error = function(e) NULL)
+  if (!inherits(checkpoint, "mini007_checkpoint")) {
+    cli::cli_abort("{.file {path}} is not a mini007 Workflow checkpoint.")
+  }
+  checkpoint
+}

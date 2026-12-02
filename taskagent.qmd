@@ -1,0 +1,287 @@
+---
+title: "TaskAgent"
+format:
+  html:
+    toc: true
+execute:
+  echo: true
+  warning: false
+  error: false
+---
+
+A `TaskAgent` is a `ReActAgent` built to carry a long task through to the
+end. It keeps the Think / Act / Observe loop and the tools you give it, and
+adds what a long task needs:
+
+- **a todo list**: it plans the work as a list, then marks each item
+  `in_progress` and `done` as it goes;
+- **rounds**: when it answers while items are not done, it is sent back to
+  work on them;
+- **notes**: it saves what it will need later, and with a `workspace` folder
+  the notes are kept on disk for the next session;
+- **compaction**: when the conversation grows too long, its older part is
+  replaced by a summary;
+- **tool approval**: calls to the tools you name wait for a human's yes or
+  no.
+
+Use it for work that takes many steps: research that has to cover several
+topics, a report built piece by piece, a task that may outgrow the model's
+context. For a single question, an `Agent` or a `ReActAgent` is enough (and a
+`TaskAgent` answers simple questions directly, without a todo list).
+
+```{r}
+library(mini007)
+
+retrieve_open_ai_credential <- function() {
+  Sys.getenv("OPENAI_API_KEY")
+}
+
+openai_4_1_mini <- ellmer::chat(
+  name = "openai/gpt-4.1-mini",
+  credentials = retrieve_open_ai_credential,
+  echo = "none"
+)
+```
+
+## A day in Algiers
+
+The agent prepares a short guide to Algiers. A small table stands in for
+a real service, so the example runs anywhere:
+
+```{r}
+monuments <- data.frame(
+  monument = c("Casbah", "Martyrs' Memorial", "Jardin d'Essai", "Notre-Dame d'Afrique"),
+  fact = c(
+    "A UNESCO World Heritage Site since 1992, built on the ruins of ancient Icosium.",
+    "Maqam Echahid, 92 m high, was inaugurated in 1982 for the 20th anniversary of independence.",
+    "A botanical garden created in 1832, covering about 32 hectares in the Hamma district.",
+    "A basilica completed in 1872, overlooking the bay of Algiers from the Bologhine hills."
+  )
+)
+
+monument_info <- ellmer::tool(
+  function(monument) {
+    row <- monuments[startsWith(tolower(monuments$monument), tolower(substr(monument, 1, 6))), ]
+    if (nrow(row) == 0) stop("No monument called ", monument)
+    row$fact[[1]]
+  },
+  name = "monument_info",
+  description = "A fact about a monument of Algiers.",
+  arguments = list(monument = ellmer::type_string("The monument, eg. 'Casbah'."))
+)
+```
+
+The agent gets the tool and a `workspace` folder for its notes:
+
+```{r}
+workspace <- file.path(tempdir(), "algiers-guide")
+
+guide <- TaskAgent$new(
+  name = "guide",
+  instruction = "You write short travel guides about Algeria.",
+  llm_object = openai_4_1_mini,
+  tools = list(monument_info),
+  workspace = workspace
+)
+
+itinerary <- guide$invoke(paste(
+  "Prepare a short guide to Algiers in three parts: first, one fact about",
+  "each of the Casbah, the Martyrs' Memorial and the Jardin d'Essai, saved as",
+  "notes so that we can reuse them later; second, a one-day itinerary",
+  "visiting the three; third, a short list of what to bring for the day."
+))
+cat(itinerary)
+```
+
+`$todos` is the todo list the agent wrote and worked through:
+
+```{r}
+guide$todos
+guide$print_todos()
+```
+
+`$trace` shows every step, of every round:
+
+```{r}
+guide$print_trace(max_chars = 120)
+```
+
+and `$last_task` sums the task up:
+
+```{r}
+guide$last_task[c("rounds", "compactions", "completed")]
+```
+
+## Rounds
+
+A round is one Think / Act / Observe loop. When the agent gives an answer
+while items of its todo list are not done, a new round starts: the agent is
+reminded of the task and of the items left, and carries on. This goes on until
+every item is done, or `max_rounds` rounds have run (5 by default; a warning
+says when it stops with items left). Each round may take up to `max_steps`
+tool-using steps (25 by default).
+
+The todo list starts empty for each task given to `$invoke()`.
+
+## Notes and the workspace
+
+The agent saves notes with its `save_note` tool and reads them back with
+`read_note`. They are in `$notes`:
+
+```{r}
+names(guide$notes)
+```
+
+With a `workspace`, each note is also a Markdown file in that folder:
+
+```{r}
+list.files(workspace)
+```
+
+A new `TaskAgent` that uses the same folder starts with those notes, and is
+told which ones exist. That is how work carries over from one R session to
+the next:
+
+```{r}
+next_day <- TaskAgent$new(
+  name = "guide",
+  instruction = "You write short travel guides about Algeria.",
+  llm_object = openai_4_1_mini,
+  tools = list(monument_info),
+  workspace = workspace
+)
+
+cat(next_day$invoke(
+  "Using your notes, write a two-sentence teaser for a guide to Algiers."
+))
+```
+
+`$clear_notes()` deletes notes, from memory and from the folder.
+
+## Compaction
+
+A long task fills the conversation with tool calls and results. Before each
+round, when the conversation is longer than `max_context_tokens` (estimated
+at four characters a token; 60,000 by default), its older part is replaced by
+a summary that the LLM writes, and the last `keep_recent` messages (6 by
+default) are kept as they are. Notes and the todo list are not affected,
+which is why the agent is told to save in notes what it must not lose.
+
+The summary is written in a separate call, on a blank copy of the chat, and
+its cost is added to the agent's cost. `$compact()` summarises on demand:
+
+```{r, eval=FALSE}
+guide$compact()
+```
+
+Set `max_context_tokens = Inf` to turn compaction off.
+
+## Approving tool calls
+
+Some tools should not run without a human's say: sending an email, writing a
+file, spending money. Name them in `require_approval`, and each call waits
+for an answer: **yes** (run this call), **no** (refuse it: the LLM is told and
+carries on without it) or **always** (run it, and do not ask again for this
+tool). By default the question is asked in the console. You can pass your own
+`approve` function, which gets the tool's name and arguments and returns
+`TRUE`, `FALSE` or `"always"`:
+
+```{r}
+book_visit <- ellmer::tool(
+  function(monument, time) paste("Visit of the", monument, "booked at", time),
+  name = "book_visit",
+  description = "Book a guided visit of a monument.",
+  arguments = list(
+    monument = ellmer::type_string("The monument."),
+    time = ellmer::type_string("The time of the visit, eg. '10:00'.")
+  )
+)
+
+# Here, the "human" allows visits of the Casbah only.
+casbah_only <- function(tool, arguments) {
+  cat("Approval asked:", tool, "for the", arguments$monument, "\n")
+  grepl("Casbah", arguments$monument)
+}
+
+planner <- TaskAgent$new(
+  name = "planner",
+  instruction = "You book visits in Algiers.",
+  llm_object = openai_4_1_mini,
+  tools = list(book_visit),
+  require_approval = "book_visit",
+  approve = casbah_only
+)
+
+cat(planner$invoke(
+  "Book a visit of the Casbah at 10:00 and one of the Jardin d'Essai at 15:00."
+))
+```
+
+## Code mode
+
+Code mode works with any agent, not only a `TaskAgent`. Turned on with
+`$set_code_mode()`, the agent no longer calls its tools one by one: it gets a
+single tool, `run_r_code`, and writes R code that calls its tools as R
+functions and combines their results with loops, vectors and data frames.
+Where it would have made one tool call per item, then compared the results
+itself, it now does the work in one script:
+
+```{r}
+populations <- c(
+  Oran = 1584607, Constantine = 938475, Annaba = 609499,
+  Setif = 1489979, Tlemcen = 949135, Batna = 1119791
+)
+
+wilaya_population <- ellmer::tool(
+  function(wilaya) unname(populations[[wilaya]]),
+  name = "wilaya_population",
+  description = "Population of an Algerian wilaya at the 2008 census.",
+  arguments = list(wilaya = ellmer::type_string("The wilaya, eg. 'Oran'."))
+)
+
+analyst <- ReActAgent$new(
+  name = "analyst",
+  instruction = "You answer questions about Algerian wilayas.",
+  llm_object = openai_4_1_mini,
+  tools = list(wilaya_population)
+)
+analyst$set_code_mode(timeout = 10)
+
+cat(analyst$invoke(
+  "Rank Oran, Constantine, Annaba, Setif, Tlemcen and Batna by population, and give their total."
+))
+```
+
+The trace shows the code the agent wrote, and what it printed:
+
+```{r}
+analyst$print_trace(max_chars = 400)
+```
+
+A few things to know:
+
+- The code runs in your R session, in an environment that is kept between
+  calls, so the agent can reuse its variables. By default its parent is the
+  global environment: the code can use attached packages and read your
+  objects, while what it creates stays out of the global environment. Pass
+  `envir` to choose the environment.
+- What the code prints, its messages and warnings are sent back to the LLM.
+  An error is sent back with the output printed before it, so that the LLM
+  can fix its code.
+- A call that runs longer than `timeout` seconds is stopped (code waiting on
+  the network may only stop once the wait is over).
+- The code is **not sandboxed**: it can do anything R can do on your machine.
+  Use code mode with models and prompts you trust, or put `run_r_code` in a
+  `TaskAgent`'s `require_approval` to read each script before it runs.
+- In a `TaskAgent`, the todo and note tools stay separate tools; only the
+  agent's own tools move into the code.
+
+`$set_code_mode(FALSE)` goes back to plain tool calls.
+
+## Streaming
+
+`$invoke(stream = TRUE)` streams the agent's work like any agent's. With an
+`on_event` callback, besides the usual events (see [Streaming](streaming.qmd)),
+a `TaskAgent` sends `"round_started"` (with the `round` number),
+`"todos_updated"` (with the new `todos`) and `"context_compacted"` (with the
+summary as `text` and the number of messages `removed`).

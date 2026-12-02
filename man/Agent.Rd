@@ -111,6 +111,28 @@ print(result)
 }
 
 ## ------------------------------------------------
+## Method `Agent$set_code_mode`
+## ------------------------------------------------
+
+\dontrun{
+wilaya_population <- ellmer::tool(
+  function(wilaya) c(Oran = 1584607, Constantine = 938475, Annaba = 609499)[[wilaya]],
+  name = "wilaya_population",
+  description = "Population of an Algerian wilaya (2008 census).",
+  arguments = list(wilaya = ellmer::type_string("The wilaya, eg. 'Oran'."))
+)
+analyst <- ReActAgent$new(
+  name = "analyst",
+  instruction = "You answer questions about Algerian wilayas.",
+  llm_object = ellmer::chat("openai/gpt-4.1-mini", echo = "none"),
+  tools = list(wilaya_population)
+)
+analyst$set_code_mode()
+analyst$invoke("Rank Oran, Constantine and Annaba by population.")
+analyst$print_trace()
+}
+
+## ------------------------------------------------
 ## Method `Agent$set_budget`
 ## ------------------------------------------------
 
@@ -540,6 +562,9 @@ price is unknown.}
 \item{\code{last_plan}}{The last run of \code{$plan_and_execute()}: a list with
 the `prompt`, a `steps` data frame (`step`, `task`, `result`), the
 final `answer` and a `timestamp`. `NULL` before the first run.}
+
+\item{\code{code_mode}}{Whether code mode is on, and its time limit: a list
+with `enabled` and `timeout`. Set with \code{$set_code_mode()}.}
 }
 \if{html}{\out{</div>}}
 }
@@ -558,6 +583,7 @@ Assignment is validated automatically.}
 \item \href{#method-Agent-invoke}{\code{Agent$invoke()}}
 \item \href{#method-Agent-plan_and_execute}{\code{Agent$plan_and_execute()}}
 \item \href{#method-Agent-generate_execute_r_code}{\code{Agent$generate_execute_r_code()}}
+\item \href{#method-Agent-set_code_mode}{\code{Agent$set_code_mode()}}
 \item \href{#method-Agent-set_budget}{\code{Agent$set_budget()}}
 \item \href{#method-Agent-set_budget_policy}{\code{Agent$set_budget_policy()}}
 \item \href{#method-Agent-keep_last_n_messages}{\code{Agent$keep_last_n_messages()}}
@@ -835,6 +861,78 @@ result <- r_assistant$generate_execute_r_code(
   interactive = TRUE
 )
 print(result)
+}
+}
+\if{html}{\out{</div>}}
+
+}
+
+}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Agent-set_code_mode"></a>}}
+\if{latex}{\out{\hypertarget{method-Agent-set_code_mode}{}}}
+\subsection{Method \code{set_code_mode()}}{
+Turns code mode on or off. In code mode, the agent's tools are not
+offered to the LLM one by one: it gets a single tool, `run_r_code`,
+and writes R code that calls its tools as R functions, under their own
+names, and combines their results with loops, conditions or data
+frames. A short paragraph asking for one script rather than one call
+per item is added to the system prompt while code mode is on. One tool call can then do the work of many (look up ten
+cities, compare them, keep the best three), which saves round trips
+and tokens.
+
+The code runs in this R session, in an environment that is kept
+between calls, so variables persist. Printed output, messages and
+warnings are sent back to the LLM; an error is sent back with the
+output printed before it, so that the LLM can fix its code. A call that
+runs longer than `timeout` seconds is stopped (code waiting on the
+network may only stop once the wait is over).
+
+The code is not sandboxed: it can do anything R can do on this
+machine. Use code mode with models and prompts you trust, or ask for
+approval before each run (see [TaskAgent]'s `require_approval`).
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Agent$set_code_mode(enabled = TRUE, timeout = 30, envir = NULL)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{enabled}}{`[logical(1)]` `TRUE` to turn code mode on, `FALSE` to
+go back to calling the tools one by one.}
+
+\item{\code{timeout}}{`[numeric(1)]` Time limit of one `run_r_code` call, in
+seconds. Defaults to 30.}
+
+\item{\code{envir}}{`[environment | NULL]` Where the code runs. By default, a
+new environment whose parent is the global environment, so that the
+code can use attached packages and read the session's objects, while
+the variables it creates stay out of the global environment. Pass an
+environment to share objects with the code, or to read what it made.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+The agent, invisibly.
+}
+\subsection{Examples}{
+\if{html}{\out{<div class="r example copy">}}
+\preformatted{\dontrun{
+wilaya_population <- ellmer::tool(
+  function(wilaya) c(Oran = 1584607, Constantine = 938475, Annaba = 609499)[[wilaya]],
+  name = "wilaya_population",
+  description = "Population of an Algerian wilaya (2008 census).",
+  arguments = list(wilaya = ellmer::type_string("The wilaya, eg. 'Oran'."))
+)
+analyst <- ReActAgent$new(
+  name = "analyst",
+  instruction = "You answer questions about Algerian wilayas.",
+  llm_object = ellmer::chat("openai/gpt-4.1-mini", echo = "none"),
+  tools = list(wilaya_population)
+)
+analyst$set_code_mode()
+analyst$invoke("Rank Oran, Constantine and Annaba by population.")
+analyst$print_trace()
 }
 }
 \if{html}{\out{</div>}}

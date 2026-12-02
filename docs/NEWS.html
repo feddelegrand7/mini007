@@ -286,6 +286,10 @@ ul.task-list li input[type="checkbox"] {
     <a class="dropdown-item" href="./architect.html">
  <span class="dropdown-text">ArchitectAgent</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="./taskagent.html">
+ <span class="dropdown-text">TaskAgent</span></a>
+  </li>  
     </ul>
   </li>
   <li class="nav-item dropdown ">
@@ -371,6 +375,38 @@ ul.task-list li input[type="checkbox"] {
 
 <section id="mini007-0.6.0" class="level1">
 <h1>mini007 0.6.0</h1>
+<section id="taskagent-long-multi-step-tasks" class="level4">
+<h4 class="anchored" data-anchor-id="taskagent-long-multi-step-tasks">TaskAgent: long, multi-step tasks</h4>
+<ul>
+<li>New <code>TaskAgent</code> class, a <code>ReActAgent</code> built to carry a long task through to the end. For a task with several steps it first writes a todo list (built-in <code>write_todos</code> tool), then works through it, marking each item <code>in_progress</code> and <code>done</code>. The list is in <code>$todos</code> (<code>$print_todos()</code>).</li>
+<li>Rounds: when the agent answers while items of its todo list are not done, it is sent back to work on them, up to <code>max_rounds</code> rounds. <code>$trace</code> covers every round, and <code>$last_task</code> sums the task up.</li>
+<li>Notes: the agent saves what it will need later with <code>save_note</code> and reads it back with <code>read_note</code>. With a <code>workspace</code> folder, notes are also Markdown files there, loaded again by the next <code>TaskAgent</code> that uses the folder. <code>$clear_notes()</code> deletes them.</li>
+<li>Compaction: before each round, a conversation longer than <code>max_context_tokens</code> has its older part replaced by a summary, written on a blank copy of the chat (its cost is added to the agent’s); the last <code>keep_recent</code> messages are kept. <code>$compact()</code> does it on demand.</li>
+<li>Tool approval: calls to the tools named in <code>require_approval</code> wait for a human’s yes, no or always (do not ask again for this tool), in the console or through your own <code>approve</code> function. A refused call is reported to the LLM, which carries on without it.</li>
+<li>While streaming, it also sends <code>"round_started"</code>, <code>"todos_updated"</code> and <code>"context_compacted"</code> events.</li>
+</ul>
+</section>
+<section id="code-mode" class="level4">
+<h4 class="anchored" data-anchor-id="code-mode">Code mode</h4>
+<ul>
+<li><code>$set_code_mode()</code> (every agent has it): the agent’s tools are no longer offered one by one; the LLM gets a single tool, <code>run_r_code</code>, and writes R code that calls them as R functions and combines their results, often in one call instead of one per item. A paragraph asking for that is added to the system prompt while code mode is on.</li>
+<li>The code runs in this R session, in an environment kept between calls (by default a child of the global environment, or the <code>envir</code> you give). Printed output, messages and warnings go back to the LLM; an error goes back with the output printed before it; a call is stopped after <code>timeout</code> seconds. The code is not sandboxed: use it with models you trust, or with a <code>TaskAgent</code> that asks before each <code>run_r_code</code> call.</li>
+</ul>
+</section>
+<section id="workflow-checkpoints" class="level4">
+<h4 class="anchored" data-anchor-id="workflow-checkpoints">Workflow checkpoints</h4>
+<ul>
+<li><code>Workflow$run(input, checkpoint = "run.rds")</code> saves the run after every step. After a failure, an interruption or a restart of R, rebuild the workflow and call <code>$resume_from("run.rds")</code>: the run goes on from the Station that did not finish, and the Stations already done (and their LLM calls) are not run again. Running the same script again with the same input picks the run up by itself.</li>
+<li>Runs paused for a human (<code>hitl_mode = "pause"</code>) are saved too: <code>$resume_from()</code> gives the pending request back, or answers it with <code>action</code> (and <code>value</code>).</li>
+<li>A checkpoint holds plain data only: the steps’ inputs and outputs and what to run next, never agents, functions or credentials.</li>
+</ul>
+</section>
+<section id="other-changes" class="level4">
+<h4 class="anchored" data-anchor-id="other-changes">Other changes</h4>
+<ul>
+<li>Removing a tool from an agent now also removes it from the LLM: ellmer’s <code>$register_tools()</code> only adds tools, so a removed tool could still be called.</li>
+</ul>
+</section>
 <section id="drawing-workflows-and-plans" class="level4">
 <h4 class="anchored" data-anchor-id="drawing-workflows-and-plans">Drawing workflows and plans</h4>
 <ul>

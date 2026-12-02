@@ -26,6 +26,8 @@ website:
             href: router.qmd
           - text: ArchitectAgent
             href: architect.qmd
+          - text: TaskAgent
+            href: taskagent.qmd
       - text: Guides
         menu:
           - text: Tools
