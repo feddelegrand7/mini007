@@ -44,7 +44,7 @@ format:
     <div class="m7-intro">
       <span class="m7-pill">Building blocks</span>
       <h2 class="m7-h2">Start with one agent. Grow into a team.</h2>
-      <p class="m7-lead">Five R6 classes, each usable on its own or combined with the others. Pick one to see it in code.</p>
+      <p class="m7-lead">Seven R6 classes, each usable on its own or combined with the others. Pick one to see it in code.</p>
     </div>
     <div class="m7-explorer">
       <div class="m7-picker" role="tablist" aria-label="mini007 classes" aria-orientation="vertical">
@@ -55,6 +55,10 @@ format:
         <button type="button" role="tab" id="m7-tab-react" aria-controls="m7-panel-react" aria-selected="false" tabindex="-1">
           <code>ReActAgent</code>
           <span>Thinks, calls a tool, reads the result, and repeats until it can answer. Every step is traced.</span>
+        </button>
+        <button type="button" role="tab" id="m7-tab-task" aria-controls="m7-panel-task" aria-selected="false" tabindex="-1">
+          <code>TaskAgent</code>
+          <span>Carries a long task to the end: a todo list, saved notes, compaction and tool approval.</span>
         </button>
         <button type="button" role="tab" id="m7-tab-lead" aria-controls="m7-panel-lead" aria-selected="false" tabindex="-1">
           <code>LeadAgent</code>
@@ -67,6 +71,10 @@ format:
         <button type="button" role="tab" id="m7-tab-workflow" aria-controls="m7-panel-workflow" aria-selected="false" tabindex="-1">
           <code>Workflow</code>
           <span>Stations and routes you control step by step, with caching and conditional branches.</span>
+        </button>
+        <button type="button" role="tab" id="m7-tab-architect" aria-controls="m7-panel-architect" aria-selected="false" tabindex="-1">
+          <code>ArchitectAgent</code>
+          <span>Interviews you, drafts the agents and their tools, and builds the workflow once you approve.</span>
         </button>
       </div>
       <div class="m7-window">
@@ -111,6 +119,38 @@ analyst <- ReActAgent$new(
 
 analyst$invoke("Which is larger: Oran or Constantine?")
 analyst$print_trace()  # think, act, observe, answer
+```
+:::
+
+::: {#m7-panel-task .m7-panel role="tabpanel" aria-labelledby="m7-tab-task" hidden=""}
+```r
+# monument_info: a tool that looks up one Algerian monument
+guide <- TaskAgent$new(
+  name        = "guide",
+  instruction = "You write short travel guides about Algeria.",
+  llm_object  = llm,
+  tools       = list(monument_info),
+  workspace   = "guide-notes",      # notes kept on disk
+  require_approval = "monument_info"  # asks before each call
+)
+
+guide$invoke(
+  "Prepare a one-day guide to Algiers: the Casbah,
+   the Martyrs' Memorial and the Jardin d'Essai."
+)
+guide$print_todos()
+```
+
+```{=html}
+<div class="m7-plan">
+  <div class="m7-plan-title">Todos</div>
+  <div class="m7-plan-grid">
+    <span class="m7-plan-n">✓</span><span class="m7-plan-agent">done</span><span>Gather facts on the Casbah</span>
+    <span class="m7-plan-n">✓</span><span class="m7-plan-agent">done</span><span>Gather facts on the Martyrs' Memorial</span>
+    <span class="m7-plan-n">✓</span><span class="m7-plan-agent">done</span><span>Gather facts on the Jardin d'Essai</span>
+    <span class="m7-plan-n">✓</span><span class="m7-plan-agent">done</span><span>Write the one-day itinerary</span>
+  </div>
+</div>
 ```
 :::
 
@@ -189,6 +229,30 @@ wf$add_route("clean", "write")
 wf$add_route("write", "edit")
 
 wf$run("  Tassili n'Ajjer:  rock art,  sandstone forests ")
+```
+:::
+
+::: {#m7-panel-architect .m7-panel role="tabpanel" aria-labelledby="m7-tab-architect" hidden=""}
+```r
+architect <- ArchitectAgent$new(
+  name       = "architect",
+  llm_object = llm,
+  models     = list(
+    "gpt-4.1-mini" = ellmer::chat_openai(
+      model = "gpt-4.1-mini", echo = "none"
+    ),
+    "gpt-4.1" = ellmer::chat_openai(
+      model = "gpt-4.1", echo = "none"
+    )
+  )
+)
+
+# Asks its questions, shows the blueprint,
+# then builds the Workflow once you approve
+wf <- architect$design(
+  "Write a visitor's guide for any Algerian heritage site."
+)
+wf$run("Timgad")
 ```
 :::
 
@@ -309,7 +373,7 @@ guide$invoke("Highest mountain in Algeria?")
       </div>
       <nav aria-label="Agents">
         <h3>Agents</h3>
-        <a href="agents.html">Agent</a><a href="react.html">ReActAgent</a><a href="leadagent.html">LeadAgent</a><a href="router.html">RouterAgent</a><a href="architect.html">ArchitectAgent</a>
+        <a href="agents.html">Agent</a><a href="react.html">ReActAgent</a><a href="leadagent.html">LeadAgent</a><a href="router.html">RouterAgent</a><a href="architect.html">ArchitectAgent</a><a href="taskagent.html">TaskAgent</a>
       </nav>
       <nav aria-label="Guides">
         <h3>Guides</h3>

@@ -422,7 +422,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div class="m7-intro">
       <span class="m7-pill">Building blocks</span>
       <h2 class="m7-h2">Start with one agent. Grow into a team.</h2>
-      <p class="m7-lead">Five R6 classes, each usable on its own or combined with the others. Pick one to see it in code.</p>
+      <p class="m7-lead">Seven R6 classes, each usable on its own or combined with the others. Pick one to see it in code.</p>
     </div>
     <div class="m7-explorer">
       <div class="m7-picker" role="tablist" aria-label="mini007 classes" aria-orientation="vertical">
@@ -433,6 +433,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <button type="button" role="tab" id="m7-tab-react" aria-controls="m7-panel-react" aria-selected="false" tabindex="-1">
           <code>ReActAgent</code>
           <span>Thinks, calls a tool, reads the result, and repeats until it can answer. Every step is traced.</span>
+        </button>
+        <button type="button" role="tab" id="m7-tab-task" aria-controls="m7-panel-task" aria-selected="false" tabindex="-1">
+          <code>TaskAgent</code>
+          <span>Carries a long task to the end: a todo list, saved notes, compaction and tool approval.</span>
         </button>
         <button type="button" role="tab" id="m7-tab-lead" aria-controls="m7-panel-lead" aria-selected="false" tabindex="-1">
           <code>LeadAgent</code>
@@ -445,6 +449,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <button type="button" role="tab" id="m7-tab-workflow" aria-controls="m7-panel-workflow" aria-selected="false" tabindex="-1">
           <code>Workflow</code>
           <span>Stations and routes you control step by step, with caching and conditional branches.</span>
+        </button>
+        <button type="button" role="tab" id="m7-tab-architect" aria-controls="m7-panel-architect" aria-selected="false" tabindex="-1">
+          <code>ArchitectAgent</code>
+          <span>Interviews you, drafts the agents and their tools, and builds the workflow once you approve.</span>
         </button>
       </div>
       <div class="m7-window">
@@ -484,22 +492,48 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>analyst<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Which is larger: Oran or Constantine?"</span>)</span>
 <span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>analyst<span class="sc">$</span><span class="fu">print_trace</span>()  <span class="co"># think, act, observe, answer</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<div id="m7-panel-task" class="m7-panel" role="tabpanel" aria-labelledby="m7-tab-task" hidden="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># monument_info: a tool that looks up one Algerian monument</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>guide <span class="ot">&lt;-</span> TaskAgent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"guide"</span>,</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"You write short travel guides about Algeria."</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm,</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">tools       =</span> <span class="fu">list</span>(monument_info),</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">workspace   =</span> <span class="st">"guide-notes"</span>,      <span class="co"># notes kept on disk</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">require_approval =</span> <span class="st">"monument_info"</span>  <span class="co"># asks before each call</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">invoke</span>(</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Prepare a one-day guide to Algiers: the Casbah,</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="st">   the Martyrs' Memorial and the Jardin d'Essai."</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">print_todos</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="m7-plan">
+  <div class="m7-plan-title">Todos</div>
+  <div class="m7-plan-grid">
+    <span class="m7-plan-n">✓</span><span class="m7-plan-agent">done</span><span>Gather facts on the Casbah</span>
+    <span class="m7-plan-n">✓</span><span class="m7-plan-agent">done</span><span>Gather facts on the Martyrs' Memorial</span>
+    <span class="m7-plan-n">✓</span><span class="m7-plan-agent">done</span><span>Gather facts on the Jardin d'Essai</span>
+    <span class="m7-plan-n">✓</span><span class="m7-plan-agent">done</span><span>Write the one-day itinerary</span>
+  </div>
+</div>
+</div>
 <div id="m7-panel-lead" class="m7-panel" role="tabpanel" aria-labelledby="m7-tab-lead" hidden="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>historian <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"historian"</span>,</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Summarise the topic in three bullet points."</span>,</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>translator <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"translator"</span>,</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Translate the text into German."</span>,</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>lead <span class="ot">&lt;-</span> LeadAgent<span class="sc">$</span><span class="fu">new</span>(<span class="at">name =</span> <span class="st">"lead"</span>, <span class="at">llm_object =</span> llm)</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>lead<span class="sc">$</span><span class="fu">register_agents</span>(<span class="fu">c</span>(historian, translator))</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>lead<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Summarise the Casbah's history, then translate it."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>historian <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"historian"</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Summarise the topic in three bullet points."</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>translator <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"translator"</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Translate the text into German."</span>,</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>lead <span class="ot">&lt;-</span> LeadAgent<span class="sc">$</span><span class="fu">new</span>(<span class="at">name =</span> <span class="st">"lead"</span>, <span class="at">llm_object =</span> llm)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>lead<span class="sc">$</span><span class="fu">register_agents</span>(<span class="fu">c</span>(historian, translator))</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>lead<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Summarise the Casbah's history, then translate it."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="m7-plan">
   <div class="m7-plan-title">Plan</div>
   <div class="m7-plan-grid">
@@ -509,22 +543,22 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div id="m7-panel-router" class="m7-panel" role="tabpanel" aria-labelledby="m7-tab-router" hidden="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>historian <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"historian"</span>,</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Answer questions on Algerian history."</span>,</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>travel <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"travel"</span>,</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Plan trips across Algeria's 58 wilayas."</span>,</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>router <span class="ot">&lt;-</span> RouterAgent<span class="sc">$</span><span class="fu">new</span>(<span class="at">name =</span> <span class="st">"desk"</span>, <span class="at">llm_object =</span> llm)</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>router<span class="sc">$</span><span class="fu">register_agents</span>(<span class="fu">list</span>(historian, travel))</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>router<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"When is the best season to visit Djanet?"</span>)</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>router<span class="sc">$</span><span class="fu">route</span>(<span class="st">"Who founded the city of Tlemcen?"</span>)<span class="sc">$</span>reason</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>historian <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"historian"</span>,</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Answer questions on Algerian history."</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>travel <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">name        =</span> <span class="st">"travel"</span>,</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">instruction =</span> <span class="st">"Plan trips across Algeria's 58 wilayas."</span>,</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object  =</span> llm</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>router <span class="ot">&lt;-</span> RouterAgent<span class="sc">$</span><span class="fu">new</span>(<span class="at">name =</span> <span class="st">"desk"</span>, <span class="at">llm_object =</span> llm)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>router<span class="sc">$</span><span class="fu">register_agents</span>(<span class="fu">list</span>(historian, travel))</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>router<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"When is the best season to visit Djanet?"</span>)</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>router<span class="sc">$</span><span class="fu">route</span>(<span class="st">"Who founded the city of Tlemcen?"</span>)<span class="sc">$</span>reason</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="m7-plan">
   <div class="m7-plan-title">Routes</div>
   <div class="m7-plan-grid">
@@ -534,18 +568,39 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div id="m7-panel-workflow" class="m7-panel" role="tabpanel" aria-labelledby="m7-tab-workflow" hidden="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>clean  <span class="ot">&lt;-</span> <span class="cf">function</span>(text) <span class="fu">trimws</span>(<span class="fu">gsub</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">s+"</span>, <span class="st">" "</span>, text))</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>writer <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(<span class="st">"writer"</span>, <span class="st">"Write one paragraph."</span>, llm)</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>editor <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(<span class="st">"editor"</span>, <span class="st">"Polish the text."</span>, llm)</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>wf <span class="ot">&lt;-</span> Workflow<span class="sc">$</span><span class="fu">new</span>(<span class="at">name =</span> <span class="st">"travel-article"</span>, <span class="at">use_cache =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"clean"</span>, clean)</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"write"</span>, writer)</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"edit"</span>,  editor)</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"clean"</span>, <span class="st">"write"</span>)</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"write"</span>, <span class="st">"edit"</span>)</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">run</span>(<span class="st">"  Tassili n'Ajjer:  rock art,  sandstone forests "</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>clean  <span class="ot">&lt;-</span> <span class="cf">function</span>(text) <span class="fu">trimws</span>(<span class="fu">gsub</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">s+"</span>, <span class="st">" "</span>, text))</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>writer <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(<span class="st">"writer"</span>, <span class="st">"Write one paragraph."</span>, llm)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>editor <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(<span class="st">"editor"</span>, <span class="st">"Polish the text."</span>, llm)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>wf <span class="ot">&lt;-</span> Workflow<span class="sc">$</span><span class="fu">new</span>(<span class="at">name =</span> <span class="st">"travel-article"</span>, <span class="at">use_cache =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"clean"</span>, clean)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"write"</span>, writer)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_station</span>(<span class="st">"edit"</span>,  editor)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"clean"</span>, <span class="st">"write"</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">add_route</span>(<span class="st">"write"</span>, <span class="st">"edit"</span>)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">run</span>(<span class="st">"  Tassili n'Ajjer:  rock art,  sandstone forests "</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="m7-panel-architect" class="m7-panel" role="tabpanel" aria-labelledby="m7-tab-architect" hidden="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>architect <span class="ot">&lt;-</span> ArchitectAgent<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">name       =</span> <span class="st">"architect"</span>,</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">llm_object =</span> llm,</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">models     =</span> <span class="fu">list</span>(</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"gpt-4.1-mini"</span> <span class="ot">=</span> ellmer<span class="sc">::</span><span class="fu">chat_openai</span>(</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">model =</span> <span class="st">"gpt-4.1-mini"</span>, <span class="at">echo =</span> <span class="st">"none"</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"gpt-4.1"</span> <span class="ot">=</span> ellmer<span class="sc">::</span><span class="fu">chat_openai</span>(</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">model =</span> <span class="st">"gpt-4.1"</span>, <span class="at">echo =</span> <span class="st">"none"</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Asks its questions, shows the blueprint,</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="co"># then builds the Workflow once you approve</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>wf <span class="ot">&lt;-</span> architect<span class="sc">$</span><span class="fu">design</span>(</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Write a visitor's guide for any Algerian heritage site."</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>wf<span class="sc">$</span><span class="fu">run</span>(<span class="st">"Timgad"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
       </div>
     </div>
@@ -619,18 +674,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div class="m7-steps">
       <div class="m7-step">
         <div class="m7-step-head"><span>01 Install</span></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">"mini007"</span>)</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co"># or the development version</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>pak<span class="sc">::</span><span class="fu">pak</span>(<span class="st">"feddelegrand7/mini007"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">"mini007"</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="co"># or the development version</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>pak<span class="sc">::</span><span class="fu">pak</span>(<span class="st">"feddelegrand7/mini007"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
       </div>
       <div class="m7-step">
         <div class="m7-step-head"><span>02 Create an agent</span></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(mini007)</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>llm   <span class="ot">&lt;-</span> ellmer<span class="sc">::</span><span class="fu">chat</span>(<span class="st">"openai/gpt-4.1-mini"</span>)</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>guide <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(<span class="st">"guide"</span>, <span class="st">"Answer briefly."</span>, llm)</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Highest mountain in Algeria?"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(mini007)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>llm   <span class="ot">&lt;-</span> ellmer<span class="sc">::</span><span class="fu">chat</span>(<span class="st">"openai/gpt-4.1-mini"</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>guide <span class="ot">&lt;-</span> Agent<span class="sc">$</span><span class="fu">new</span>(<span class="st">"guide"</span>, <span class="st">"Answer briefly."</span>, llm)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>guide<span class="sc">$</span><span class="fu">invoke</span>(<span class="st">"Highest mountain in Algeria?"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
       </div>
     </div>
     <div class="m7-actions m7-center">
@@ -651,7 +706,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       </div>
       <nav aria-label="Agents">
         <h3>Agents</h3>
-        <a href="agents.html">Agent</a><a href="react.html">ReActAgent</a><a href="leadagent.html">LeadAgent</a><a href="router.html">RouterAgent</a><a href="architect.html">ArchitectAgent</a>
+        <a href="agents.html">Agent</a><a href="react.html">ReActAgent</a><a href="leadagent.html">LeadAgent</a><a href="router.html">RouterAgent</a><a href="architect.html">ArchitectAgent</a><a href="taskagent.html">TaskAgent</a>
       </nav>
       <nav aria-label="Guides">
         <h3>Guides</h3>
