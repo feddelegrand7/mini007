@@ -6,6 +6,12 @@ secret, adds the system prompt and the whole documentation, and enforces the
 rules: mini007 questions only, at most 3 sentences, short conversations, and
 8 questions per minute per visitor. It also logs each question (see below). The key never reaches the website.
 
+Answers stream: when the widget sends `"stream": true`, the Worker passes
+OpenAI's text on as it is written, one JSON object per line (`{"delta"}`
+pieces, then the final `{"answer"}`, cut to the sentence limit, or an
+`{"error"}`). Without it, the Worker returns the whole `{"answer"}` as JSON,
+for copies of the widget still cached in browsers.
+
 The website side is `chatbot.js` and `chatbot.css` at the root of the
 repository. Quarto copies them into `docs/` and adds the script to every page
 (see `_quarto.yml`).

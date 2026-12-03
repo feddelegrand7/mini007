@@ -455,6 +455,23 @@
 .m7c-typing span:nth-child(2) { animation-delay: 0.2s; }
 .m7c-typing span:nth-child(3) { animation-delay: 0.4s; }
 
+/* A caret after the text while Robert's answer is still arriving. */
+.m7c-streaming > p:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 1em;
+  margin-left: 3px;
+  vertical-align: -2px;
+  border-radius: 1px;
+  background: var(--m7-accent, #A34F00);
+  animation: m7c-caret 1s steps(1) infinite;
+}
+
+@keyframes m7c-caret {
+  50% { opacity: 0; }
+}
+
 @keyframes m7c-blink {
   0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
   40% { opacity: 1; transform: translateY(-3px); }
@@ -547,6 +564,7 @@
   .m7c-panel,
   .m7c-launcher svg,
   .m7c-typing span,
+  .m7c-streaming > p:last-child::after,
   .m7c-wiggle,
   .m7c-teaser {
     transition: none;

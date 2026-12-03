@@ -238,9 +238,13 @@
     fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: messages, session_id: sessionId(), page: location.pathname }),
+      body: JSON.stringify({ messages: messages, session_id: sessionId(), page: location.pathname, stream: true }),
     })
       .then(function (response) {
+        var type = response.headers.get("Content-Type") || "";
+        if (response.ok && response.body && type.indexOf("ndjson") >= 0) {
+          return readStream(response.body, typing, dots);
+        }
         return response.json().catch(function () { return {}; }).then(function (data) {
           if (!response.ok || !data.answer) {
             throw new Error(data.error || "The assistant is not available right now.");
@@ -264,6 +268,59 @@
         render();
         input.focus();
       });
+  }
+
+  // Reads the Worker's answer as it is written: one JSON object per line,
+  // {"delta"} pieces of text, then the final {"answer"} (or an {"error"}).
+  // The typing dots give way to a bubble that grows with each piece.
+  function readStream(body, row, dots) {
+    var reader = body.getReader();
+    var decoder = new TextDecoder();
+    var buffer = "";
+    var text = "";
+    var answer = null;
+    var bubble = null;
+
+    function handle(line) {
+      if (!line.trim()) return;
+      var data = JSON.parse(line);
+      if (data.error) throw new Error(data.error);
+      if (typeof data.answer === "string") answer = data.answer;
+      if (typeof data.delta === "string") {
+        text += data.delta;
+        if (!bubble) {
+          row.removeChild(dots);
+          bubble = document.createElement("div");
+          bubble.className = "m7c-msg m7c-msg-bot m7c-streaming";
+          row.appendChild(bubble);
+        }
+        var nearEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+        bubble.innerHTML = formatAnswer(closeOpenFence(text));
+        if (nearEnd) scrollToEnd();
+      }
+    }
+
+    function next() {
+      return reader.read().then(function (chunk) {
+        buffer += decoder.decode(chunk.value || new Uint8Array(), { stream: !chunk.done });
+        var lines = buffer.split("\n");
+        buffer = lines.pop();
+        lines.forEach(handle);
+        if (!chunk.done) return next();
+        handle(buffer);
+        if (answer === null) {
+          if (!text.trim()) throw new Error("The assistant is not available right now.");
+          answer = text.trim();
+        }
+        return answer;
+      });
+    }
+    return next();
+  }
+
+  // While a code block is still being written, close it so it shows as code.
+  function closeOpenFence(text) {
+    return (text.match(/```/g) || []).length % 2 === 1 ? text + "\n```" : text;
   }
 
   // ---- Rendering --------------------------------------------------------
