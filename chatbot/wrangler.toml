@@ -15,7 +15,17 @@ namespace_id = "1001"
   limit = 8
   period = 60
 
-# Questions asked to the bot, with their metadata (see migrations/).
+# At most 30 page views a minute from one IP address are logged.
+[[ratelimits]]
+name = "VISIT_LIMITER"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
+# Questions asked to the bot and pages viewed on the site, with their
+# metadata (see migrations/).
 [[d1_databases]]
 binding = "LOGS"
 database_name = "mini007-chat-logs"

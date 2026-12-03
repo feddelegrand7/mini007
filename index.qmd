@@ -384,7 +384,7 @@ guide$invoke("Highest mountain in Algeria?")
         <a href="https://github.com/feddelegrand7/mini007">GitHub</a><a href="https://cran.r-project.org/package=mini007">CRAN</a><a href="NEWS.html">Changelog</a><a href="https://github.com/feddelegrand7/mini007/issues">Report an issue</a>
       </nav>
     </div>
-    <div class="m7-foot-bottom"><span>MIT License</span><span>Built with Quarto</span></div>
+    <div class="m7-foot-bottom"><span>MIT License</span><span>Page views are logged anonymously: approximate location, no cookies, no IP address.</span><span>Built with Quarto</span></div>
   </div>
 </footer>
 ```

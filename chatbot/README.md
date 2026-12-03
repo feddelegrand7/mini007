@@ -67,6 +67,59 @@ and in R:
 questions <- jsonlite::fromJSON("chatbot/questions.json")$results[[1]]
 ```
 
+## Visits
+
+Every page view on the site is stored too, in the table `visits` of the same
+database: the page, the other site the visitor came from (without its query
+string), the same approximate location, language, device and browser, and
+the random id of the browser tab, which is also the `session_id` of that
+tab's questions to Robert. No cookie is set and no IP address is kept.
+Crawlers and other bots are left out, at most 30 page views a minute are
+logged per IP address, and the daily job deletes visits older than 180 days.
+
+To keep your own browser out of the log, run this once in its console on the
+site:
+
+```js
+localStorage.setItem("mini007-ignore-visits", "1")
+```
+
+Some queries, from the `chatbot/` folder:
+
+```sh
+# Visitors (browser tabs) and page views per day
+npx wrangler d1 execute mini007-chat-logs --remote --command \
+  "SELECT substr(created_at, 1, 10) AS day, COUNT(DISTINCT session_id) AS visitors, COUNT(*) AS views
+   FROM visits GROUP BY day ORDER BY day DESC LIMIT 30"
+
+# Where visitors come from
+npx wrangler d1 execute mini007-chat-logs --remote --command \
+  "SELECT country, city, COUNT(DISTINCT session_id) AS visitors FROM visits
+   GROUP BY country, city ORDER BY visitors DESC LIMIT 20"
+
+# The most read pages, and the sites that send visitors
+npx wrangler d1 execute mini007-chat-logs --remote --command \
+  "SELECT page, COUNT(*) AS views FROM visits GROUP BY page ORDER BY views DESC"
+npx wrangler d1 execute mini007-chat-logs --remote --command \
+  "SELECT referrer, COUNT(*) AS visits FROM visits WHERE referrer IS NOT NULL
+   GROUP BY referrer ORDER BY visits DESC LIMIT 20"
+
+# Everything, as JSON
+npx wrangler d1 execute mini007-chat-logs --remote --json \
+  --command "SELECT * FROM visits" > visits.json
+```
+
+and in R, with each visit's questions to Robert:
+
+```r
+visits    <- jsonlite::fromJSON("chatbot/visits.json")$results[[1]]
+questions <- jsonlite::fromJSON("chatbot/questions.json")$results[[1]]
+merge(visits, questions[, c("session_id", "question")], by = "session_id")
+```
+
+A new table needs its migration applied once:
+`npx wrangler d1 migrations apply mini007-chat-logs --remote`.
+
 ## Settings
 
 - `src/index.js`: model, system prompt, answer length, conversation limits.

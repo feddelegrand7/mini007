@@ -17,7 +17,8 @@ const MAX_TURNS = 4;               // past messages kept from the conversation
 const MAX_QUESTION_CHARS = 400;
 const MAX_ANSWER_CHARS = 600;      // for earlier answers sent back as history
 const MAX_HISTORY_CHARS = 1500;    // all kept messages together
-const LOG_RETENTION_DAYS = 180;    // logged questions are deleted after this
+const LOG_RETENTION_DAYS = 180;    // logged questions and visits are deleted after this
+const MAX_VISIT_BYTES = 1000;
 
 const REFUSAL = "I can only answer questions about mini007.";
 
@@ -35,13 +36,17 @@ The documentation of mini007 follows, one <page> per page of the website.
 ${KNOWLEDGE}`;
 
 export default {
-  // Daily cron (see wrangler.toml): forget questions older than the retention period.
+  // Daily cron (see wrangler.toml): forget questions and visits older than
+  // the retention period.
   async scheduled(event, env, ctx) {
     if (!env.LOGS) return;
+    const age = `-${LOG_RETENTION_DAYS} days`;
     ctx.waitUntil(
-      env.LOGS.prepare(
-        "DELETE FROM questions WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)"
-      ).bind(`-${LOG_RETENTION_DAYS} days`).run()
+      env.LOGS.batch(["questions", "visits"].map((table) =>
+        env.LOGS.prepare(
+          `DELETE FROM ${table} WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)`
+        ).bind(age)
+      ))
     );
   },
 
@@ -53,6 +58,9 @@ export default {
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: allowed.includes(origin) ? 204 : 403, headers: cors });
+    }
+    if (url.pathname === "/visit" && request.method === "POST") {
+      return logVisit(request, env, ctx, allowed.includes(origin), cors);
     }
     if (url.pathname !== "/chat" || request.method !== "POST") {
       return json({ error: "Not found." }, 404, cors);
@@ -138,6 +146,69 @@ export default {
     return json({ answer }, 200, cors);
   },
 };
+
+// A page of the site was opened. The widget sends the page, the other site
+// the visitor came from and the tab's random session id; the rest comes from
+// Cloudflare and the request headers, as for questions. Always answers 204,
+// so a visit never shows an error in the visitor's console.
+async function logVisit(request, env, ctx, allowedOrigin, cors) {
+  const done = new Response(null, { status: 204, headers: cors });
+  if (!allowedOrigin || !env.LOGS) return done;
+  if (isBot(request.headers.get("User-Agent") || "")) return done;
+
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (env.VISIT_LIMITER) {
+    const { success } = await env.VISIT_LIMITER.limit({ key: ip });
+    if (!success) return done;
+  }
+
+  let body;
+  try {
+    const text = await request.text();
+    if (text.length > MAX_VISIT_BYTES) return done;
+    body = JSON.parse(text);
+  } catch {
+    return done;
+  }
+  const page = cleanPage(body && body.page);
+  if (!page) return done;
+
+  const entry = {
+    ...describeVisitor(request),
+    session_id: cleanSessionId(body.session_id),
+    page,
+    referrer: cleanReferrer(body.referrer, new URL(request.headers.get("Origin")).host),
+  };
+  const columns = [
+    "session_id", "page", "referrer",
+    "country", "region", "city", "timezone", "language", "device", "browser",
+  ];
+  const insert = env.LOGS.prepare(
+    `INSERT INTO visits (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`
+  ).bind(...columns.map((c) => (entry[c] === undefined ? null : entry[c])));
+  ctx.waitUntil(insert.run().catch((error) => console.log("Visit logging failed:", error && error.message)));
+  return done;
+}
+
+// Crawlers, link previews and headless browsers are not visitors.
+function isBot(ua) {
+  return !ua || /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|curl|wget|python|node-fetch/i.test(ua);
+}
+
+// Only the other site's address, without its query string (which can hold
+// search terms or ids). Links from inside the site are dropped.
+function cleanReferrer(value, siteHost) {
+  if (typeof value !== "string" || !value) return null;
+  try {
+    const url = new URL(value);
+    if (!/^https?:$/.test(url.protocol)) return null;
+    const host = url.host.replace(/^www\./, "");
+    if (host === siteHost.replace(/^www\./, "")) return null;
+    return (url.origin + url.pathname).slice(0, 200);
+  } catch {
+    return null;
+  }
+}
 
 function logQuestion(env, ctx, entry) {
   if (!env.LOGS) return;

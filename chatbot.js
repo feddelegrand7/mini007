@@ -8,6 +8,10 @@
   "use strict";
 
   var ENDPOINT = "https://mini007-chat.mini007.workers.dev/chat";
+  var VISIT_ENDPOINT = ENDPOINT.replace(/\/chat$/, "/visit");
+  // Set to "1" in a browser's localStorage to keep its visits out of the log
+  // (for the site's own maintainers).
+  var IGNORE_VISITS_KEY = "mini007-ignore-visits";
   var STORAGE_KEY = "mini007-chat-history";
   var SESSION_KEY = "mini007-chat-session";
   var MAX_QUESTION_CHARS = 400;
@@ -86,7 +90,7 @@
     '<textarea class="m7c-input" rows="1" maxlength="' + MAX_QUESTION_CHARS + '" placeholder="Ask about mini007..." aria-label="Your question"></textarea>' +
     '<button type="submit" class="m7c-send" aria-label="Send">' + ICONS.send + "</button>" +
     "</form>" +
-    '<div class="m7c-footnote">Questions are stored anonymously to improve Robert. AI answers can be wrong.</div>' +
+    '<div class="m7c-footnote">Questions and page views are stored anonymously to improve the site. AI answers can be wrong.</div>' +
     "</section>" +
     '<div class="m7c-teaser" role="status" aria-live="polite" hidden>' +
     '<button type="button" class="m7c-teaser-text"></button>' +
@@ -109,6 +113,26 @@
     document.body.appendChild(root);
     render();
     scheduleTeaser();
+    logVisit();
+  }
+
+  // ---- Visit log --------------------------------------------------------
+  // Tells the Worker which page was opened and which site the visitor came
+  // from, with the tab's random session id (the one the chat uses). No
+  // cookie is set; the Worker adds the approximate location and drops bots.
+  function logVisit() {
+    try {
+      if (localStorage.getItem(IGNORE_VISITS_KEY) === "1") return;
+    } catch (e) { /* storage unavailable: log the visit */ }
+    try {
+      fetch(VISIT_ENDPOINT, {
+        method: "POST",
+        // text/plain keeps this a simple request, with no CORS preflight.
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ page: location.pathname, referrer: document.referrer, session_id: sessionId() }),
+        keepalive: true,
+      }).catch(function () { /* a lost visit is not worth an error */ });
+    } catch (e) { /* ignore */ }
   }
 
   // ---- Teaser -----------------------------------------------------------
