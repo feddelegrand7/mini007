@@ -3,6 +3,7 @@
 S3method(print,mini007_blueprint)
 S3method(print,mini007_event)
 S3method(print,mini007_pending)
+S3method(print,mini007_run)
 export(Agent)
 export(ArchitectAgent)
 export(LeadAgent)

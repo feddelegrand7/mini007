@@ -541,151 +541,66 @@ vollen Schatz des Sahara-Tourismus zu heben und das Land als faszinierendes
 Ziel für Entdecker und Geschichtsinteressierte gleichermaßen zu positionieren.</code></pre>
 </div>
 </div>
-<p>The <code>run_history</code> attribute records every execution, including the full trace of inputs and outputs for each Station:</p>
+<p>The <code>run_history</code> attribute records every execution. Printing it shows the request, then what each Station returned; the last Station’s output is the final output. The full inputs and outputs are in each record’s <code>$trace</code>, and the final output in <code>$output</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>article_pipeline<span class="sc">$</span>run_history</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[[1]]
-[[1]]$input
-[1] "The potential of Algeria when it comes to tourism in the Sahara"
+── Run: 4 steps ────────────────────────────────────────────────────────────────
+Input
+  The potential of Algeria when it comes to tourism in the Sahara
 
-[[1]]$output
-Algerien, Heimat des größten Teils der Sahara, bietet weite und vielfältige 
-Landschaften – von ausgedehnten Sanddünen und uralten Oasen bis hin zu 
-bemerkenswerten Felsformationen – und ist somit ein erstklassiges Ziel für 
-Abenteuertourismus. Sein reiches kulturelles Erbe wird durch historische 
-Stätten wie die zum UNESCO-Weltkulturerbe gehörenden Felskunst von Tassili 
-n'Ajjer und gut erhaltene römische Ruinen, die verstreut in der Wüste liegen, 
-präsentiert, was es für Kulturreisende besonders attraktiv macht. Obwohl die 
-Tourismusinfrastruktur Algeriens noch unterentwickelt ist, versprechen laufende
-Sicherheitsverbesserungen und verstärkte Investitionen großes Potenzial, um den
-vollen Schatz des Sahara-Tourismus zu heben und das Land als faszinierendes 
-Ziel für Entdecker und Geschichtsinteressierte gleichermaßen zu positionieren.
+1. research [Agent · gpt-4.1-mini]
+  1. Algeria has the largest portion of the Sahara Desert, offering vast and
+  diverse landscapes including sand dunes, ancient oases, and unique rock
+  formations ideal for adventure tourism.
 
-[[1]]$steps
-[1] 4
+  2. Historical sites like the UNESCO World Heritage-listed Tassili n'Ajjer
+  rock art and Roman ruins in the desert enhance its cultural tourism appeal.
 
-[[1]]$trace
-[[1]]$trace[[1]]
-[[1]]$trace[[1]]$step
-[1] 1
+  3. Despite its potential, Algeria's tourism infrastructure is
+  underdeveloped, but improving security and investment could significantly
+  boost Sahara tourism prospects.
 
-[[1]]$trace[[1]]$station
-[1] "research"
+2. write [Agent · gpt-4.1-mini]
+  Algeria, home to the largest portion of the Sahara Desert, boasts vast and
+  diverse landscapes ranging from expansive sand dunes and ancient oases to
+  remarkable rock formations, making it a prime destination for adventure
+  tourism. The country's rich cultural heritage is exemplified by historical
+  sites such as the UNESCO World Heritage-listed Tassili n'Ajjer rock art and
+  well-preserved Roman ruins scattered throughout the desert, adding a
+  compelling dimension for cultural travelers. Although Algeria’s tourism
+  infrastructure remains underdeveloped, ongoing improvements in security and
+  increased investment hold great promise for unlocking the full potential of
+  Sahara tourism, positioning the country as a captivating destination for
+  explorers and history enthusiasts alike.
 
-[[1]]$trace[[1]]$input
-[1] "The potential of Algeria when it comes to tourism in the Sahara"
+3. edit [Agent · gpt-4.1-mini]
+  Algeria, home to the largest part of the Sahara Desert, offers vast and
+  diverse landscapes—from expansive sand dunes and ancient oases to
+  remarkable rock formations—making it a prime destination for adventure
+  tourism. Its rich cultural heritage is showcased by historical sites such
+  as the UNESCO World Heritage-listed Tassili n'Ajjer rock art and
+  well-preserved Roman ruins scattered throughout the desert, adding appeal
+  for cultural travelers. Although Algeria’s tourism infrastructure remains
+  underdeveloped, ongoing security improvements and increased investment hold
+  great promise for unlocking the full potential of Sahara tourism,
+  positioning the country as a captivating destination for explorers and
+  history enthusiasts alike.
 
-[[1]]$trace[[1]]$output
-1. Algeria has the largest portion of the Sahara Desert, offering vast and 
-diverse landscapes including sand dunes, ancient oases, and unique rock 
-formations ideal for adventure tourism.
-
-2. Historical sites like the UNESCO World Heritage-listed Tassili n'Ajjer rock 
-art and Roman ruins in the desert enhance its cultural tourism appeal.
-
-3. Despite its potential, Algeria's tourism infrastructure is underdeveloped, 
-but improving security and investment could significantly boost Sahara tourism 
-prospects.
-
-
-[[1]]$trace[[2]]
-[[1]]$trace[[2]]$step
-[1] 2
-
-[[1]]$trace[[2]]$station
-[1] "write"
-
-[[1]]$trace[[2]]$input
-1. Algeria has the largest portion of the Sahara Desert, offering vast and 
-diverse landscapes including sand dunes, ancient oases, and unique rock 
-formations ideal for adventure tourism.
-
-2. Historical sites like the UNESCO World Heritage-listed Tassili n'Ajjer rock 
-art and Roman ruins in the desert enhance its cultural tourism appeal.
-
-3. Despite its potential, Algeria's tourism infrastructure is underdeveloped, 
-but improving security and investment could significantly boost Sahara tourism 
-prospects.
-
-[[1]]$trace[[2]]$output
-Algeria, home to the largest portion of the Sahara Desert, boasts vast and 
-diverse landscapes ranging from expansive sand dunes and ancient oases to 
-remarkable rock formations, making it a prime destination for adventure 
-tourism. The country's rich cultural heritage is exemplified by historical 
-sites such as the UNESCO World Heritage-listed Tassili n'Ajjer rock art and 
-well-preserved Roman ruins scattered throughout the desert, adding a compelling
-dimension for cultural travelers. Although Algeria’s tourism infrastructure 
-remains underdeveloped, ongoing improvements in security and increased 
-investment hold great promise for unlocking the full potential of Sahara 
-tourism, positioning the country as a captivating destination for explorers and
-history enthusiasts alike.
-
-
-[[1]]$trace[[3]]
-[[1]]$trace[[3]]$step
-[1] 3
-
-[[1]]$trace[[3]]$station
-[1] "edit"
-
-[[1]]$trace[[3]]$input
-Algeria, home to the largest portion of the Sahara Desert, boasts vast and 
-diverse landscapes ranging from expansive sand dunes and ancient oases to 
-remarkable rock formations, making it a prime destination for adventure 
-tourism. The country's rich cultural heritage is exemplified by historical 
-sites such as the UNESCO World Heritage-listed Tassili n'Ajjer rock art and 
-well-preserved Roman ruins scattered throughout the desert, adding a compelling
-dimension for cultural travelers. Although Algeria’s tourism infrastructure 
-remains underdeveloped, ongoing improvements in security and increased 
-investment hold great promise for unlocking the full potential of Sahara 
-tourism, positioning the country as a captivating destination for explorers and
-history enthusiasts alike.
-
-[[1]]$trace[[3]]$output
-Algeria, home to the largest part of the Sahara Desert, offers vast and diverse
-landscapes—from expansive sand dunes and ancient oases to remarkable rock 
-formations—making it a prime destination for adventure tourism. Its rich 
-cultural heritage is showcased by historical sites such as the UNESCO World 
-Heritage-listed Tassili n'Ajjer rock art and well-preserved Roman ruins 
-scattered throughout the desert, adding appeal for cultural travelers. Although
-Algeria’s tourism infrastructure remains underdeveloped, ongoing security 
-improvements and increased investment hold great promise for unlocking the full
-potential of Sahara tourism, positioning the country as a captivating 
-destination for explorers and history enthusiasts alike.
-
-
-[[1]]$trace[[4]]
-[[1]]$trace[[4]]$step
-[1] 4
-
-[[1]]$trace[[4]]$station
-[1] "translate"
-
-[[1]]$trace[[4]]$input
-Algeria, home to the largest part of the Sahara Desert, offers vast and diverse
-landscapes—from expansive sand dunes and ancient oases to remarkable rock 
-formations—making it a prime destination for adventure tourism. Its rich 
-cultural heritage is showcased by historical sites such as the UNESCO World 
-Heritage-listed Tassili n'Ajjer rock art and well-preserved Roman ruins 
-scattered throughout the desert, adding appeal for cultural travelers. Although
-Algeria’s tourism infrastructure remains underdeveloped, ongoing security 
-improvements and increased investment hold great promise for unlocking the full
-potential of Sahara tourism, positioning the country as a captivating 
-destination for explorers and history enthusiasts alike.
-
-[[1]]$trace[[4]]$output
-Algerien, Heimat des größten Teils der Sahara, bietet weite und vielfältige 
-Landschaften – von ausgedehnten Sanddünen und uralten Oasen bis hin zu 
-bemerkenswerten Felsformationen – und ist somit ein erstklassiges Ziel für 
-Abenteuertourismus. Sein reiches kulturelles Erbe wird durch historische 
-Stätten wie die zum UNESCO-Weltkulturerbe gehörenden Felskunst von Tassili 
-n'Ajjer und gut erhaltene römische Ruinen, die verstreut in der Wüste liegen, 
-präsentiert, was es für Kulturreisende besonders attraktiv macht. Obwohl die 
-Tourismusinfrastruktur Algeriens noch unterentwickelt ist, versprechen laufende
-Sicherheitsverbesserungen und verstärkte Investitionen großes Potenzial, um den
-vollen Schatz des Sahara-Tourismus zu heben und das Land als faszinierendes 
-Ziel für Entdecker und Geschichtsinteressierte gleichermaßen zu positionieren.</code></pre>
+4. translate [Agent · gpt-4.1-mini] -&gt; final output
+  Algerien, Heimat des größten Teils der Sahara, bietet weite und vielfältige
+  Landschaften – von ausgedehnten Sanddünen und uralten Oasen bis hin zu
+  bemerkenswerten Felsformationen – und ist somit ein erstklassiges Ziel für
+  Abenteuertourismus. Sein reiches kulturelles Erbe wird durch historische
+  Stätten wie die zum UNESCO-Weltkulturerbe gehörenden Felskunst von Tassili
+  n'Ajjer und gut erhaltene römische Ruinen, die verstreut in der Wüste
+  liegen, präsentiert, was es für Kulturreisende besonders attraktiv macht.
+  Obwohl die Tourismusinfrastruktur Algeriens noch unterentwickelt ist,
+  versprechen laufende Sicherheitsverbesserungen und verstärkte Investitionen
+  großes Potenzial, um den vollen Schatz des Sahara-Tourismus zu heben und
+  das Land als faszinierendes Ziel für Entdecker und Geschichtsinteressierte
+  gleichermaßen zu positionieren.</code></pre>
 </div>
 </div>
 </section>

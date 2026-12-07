@@ -37,7 +37,12 @@ Workflow <- R6::R6Class(
     #' @field cache Environment used as a hash-map for cached Station outputs.
     cache = NULL,
 
-    #' @field run_history List of records from every \code{$run()} call.
+    #' @field run_history List of records, one per completed run. Each has the
+    #'   run's `input`, its `output`, the number of `steps` and the `trace`: the
+    #'   `step`, `station`, `handler` (what ran it: an agent and its model, or a
+    #'   function), `input` and `output` of every Station that ran. The last
+    #'   Station's output is the run's output, so printing a record shows the
+    #'   request, then what each Station returned, once.
     run_history = NULL,
 
     #' @field hitl_steps Integer vector of step numbers at which execution pauses
@@ -1128,6 +1133,7 @@ Workflow <- R6::R6Class(
               trace[[length(trace) + 1L]] <- list(
                 step    = steps_taken,
                 station = current,
+                handler = station_kind(private$.stations[[current]]$handler)$label,
                 input   = current_input,
                 output  = start$result
               )
@@ -1185,6 +1191,11 @@ Workflow <- R6::R6Class(
           trace[[length(trace) + 1L]] <- list(
             step    = steps_taken,
             station = if (context$kind == "parallel") "parallel_group" else current,
+            handler = if (context$kind == "parallel") {
+              paste("Parallel \u00b7", paste(context$parallel_group$stations, collapse = ", "))
+            } else {
+              station_kind(private$.stations[[current]]$handler)$label
+            },
             input   = if (context$kind == "parallel") context$group_input %||% current_input else current_input,
             output  = result
           )
@@ -1251,11 +1262,14 @@ Workflow <- R6::R6Class(
         "Workflow {.val {self$name}} completed in {steps_taken} step(s)."
       )
 
-      self$run_history[[length(self$run_history) + 1L]] <- list(
-        input  = original_input,
-        output = result,
-        steps  = steps_taken,
-        trace  = trace
+      self$run_history[[length(self$run_history) + 1L]] <- structure(
+        list(
+          input  = original_input,
+          output = result,
+          steps  = steps_taken,
+          trace  = trace
+        ),
+        class = c("mini007_run", "list")
       )
 
       emit_event(on_event, new_event(
@@ -1403,6 +1417,47 @@ WorkflowAgent <- R6::R6Class(
     }
   )
 )
+
+# A record of Workflow$run_history. Each Station's input is the output of the
+# one before it, and the last output is the run's, so every text is shown once.
+#' @export
+print.mini007_run <- function(x, ...) {
+  show_text <- function(text) {
+    text <- paste(as.character(text), collapse = "\n")
+    lines <- unlist(strsplit(text, "\n", fixed = TRUE))
+    width <- max(40, cli::console_width() - 2)
+    for (line in lines) {
+      # Short lines are left as they are, which keeps the layout of code and
+      # tables; wrapped ones keep their indentation.
+      if (nchar(line) + 2L > width) {
+        indent <- 2L + nchar(sub("\\S.*$", "", line))
+        line <- strwrap(line, width, indent = indent, exdent = indent)
+      } else if (nzchar(line)) {
+        line <- paste0("  ", line)
+      }
+      cat(line, sep = "\n")
+    }
+  }
+
+  cli::cat_rule(sprintf("Run: %d step%s", x$steps, if (x$steps == 1L) "" else "s"))
+  cat("Input\n")
+  show_text(x$input)
+
+  for (i in seq_along(x$trace)) {
+    entry <- x$trace[[i]]
+    # Runs resumed from an older checkpoint have no handler in their trace.
+    handler <- if (is.null(entry$handler)) "" else paste0(" [", entry$handler, "]")
+    final <- if (i == length(x$trace)) " -> final output" else ""
+    cat("\n", entry$step, ". ", entry$station, handler, final, "\n", sep = "")
+    if (i < length(x$trace) &&
+        identical(as.character(entry$input), as.character(entry$output))) {
+      cat("  (passed its input on unchanged)\n")
+    } else {
+      show_text(entry$output)
+    }
+  }
+  invisible(x)
+}
 
 # Checkpoint files of Workflow runs. Written to a temporary file first, then
 # renamed, so that a crash while writing never leaves half a file.

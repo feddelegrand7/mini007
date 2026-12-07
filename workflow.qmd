@@ -93,7 +93,7 @@ result <- article_pipeline$run("The potential of Algeria when it comes to touris
 result
 ```
 
-The `run_history` attribute records every execution, including the full trace of inputs and outputs for each Station:
+The `run_history` attribute records every execution. Printing it shows the request, then what each Station returned; the last Station's output is the final output. The full inputs and outputs are in each record's `$trace`, and the final output in `$output`:
 
 ```{r}
 article_pipeline$run_history

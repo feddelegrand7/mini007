@@ -259,8 +259,9 @@ station_kind <- function(handler) {
   list(type = "fn", label = "Function")
 }
 
-# The one Agent or WorkflowAgent a closure refers to, if there is exactly
-# one. Functions defined at the top level are not looked into.
+# The one Agent or WorkflowAgent a closure's code uses, if there is exactly
+# one. An agent that is only present where the function was created does not
+# count. Functions defined at the top level are not looked into.
 closure_agent <- function(fn) {
   env <- environment(fn)
   if (is.null(env) || identical(env, globalenv()) || identical(env, baseenv()) ||
@@ -268,7 +269,7 @@ closure_agent <- function(fn) {
     return(NULL)
   }
   agents <- list()
-  for (name in ls(env, all.names = TRUE)) {
+  for (name in intersect(ls(env, all.names = TRUE), all.names(body(fn)))) {
     obj <- tryCatch(get(name, envir = env, inherits = FALSE), error = function(e) NULL)
     if (inherits(obj, c("Agent", "WorkflowAgent"))) agents[[length(agents) + 1L]] <- obj
   }

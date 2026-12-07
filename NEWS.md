@@ -1,3 +1,15 @@
+# mini007 (development version)
+
+- Printing a `Workflow`'s `$run_history` now shows each run as it happened:
+  the request, then what each Station returned, once. The final output used
+  to be printed twice, as the run's output and as the last Station's. The
+  records still have `$input`, `$output`, `$steps` and `$trace`, and each
+  `$trace` entry gains `$handler`, what ran the Station (an agent and its
+  model, or a function).
+- `Workflow$visualize()` no longer draws a function Station as an agent that
+  its code does not use. The `intake` Station of the workflows
+  `ArchitectAgent` builds was drawn as the architect itself.
+
 # mini007 0.6.0
 
 #### TaskAgent: long, multi-step tasks

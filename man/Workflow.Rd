@@ -70,7 +70,12 @@ wf$visualize()
 
 \item{\code{cache}}{Environment used as a hash-map for cached Station outputs.}
 
-\item{\code{run_history}}{List of records from every \code{$run()} call.}
+\item{\code{run_history}}{List of records, one per completed run. Each has the
+run's `input`, its `output`, the number of `steps` and the `trace`: the
+`step`, `station`, `handler` (what ran it: an agent and its model, or a
+function), `input` and `output` of every Station that ran. The last
+Station's output is the run's output, so printing a record shows the
+request, then what each Station returned, once.}
 
 \item{\code{hitl_steps}}{Integer vector of step numbers at which execution pauses
 for human review. Set via \code{$set_hitl()}.}

@@ -227,8 +227,17 @@ test_that("build wires the agents into a runnable workflow", {
   expect_match(writer$instruction, "step by step", fixed = TRUE)
   expect_match(architect$built_agents$historian$instruction, "briefly", fixed = TRUE)
 
+  # The intake station is a plain function, not the architect.
+  dot <- wf$visualize()$x$diagram
+  expect_match(dot, ">Function<", fixed = TRUE)
+  expect_no_match(dot, "ArchitectAgent", fixed = TRUE)
+
   out <- suppressMessages(wf$run("Tamanrasset"))
   expect_equal(out, "[large] done")
+  expect_equal(
+    vapply(wf$run_history[[1]]$trace, `[[`, "", "handler"),
+    c("Function", "Agent \u00b7 small", "Agent \u00b7 small", "Agent \u00b7 large")
+  )
 
   writer_prompt <- writer$llm_object$prompts[[1]]
   expect_match(writer_prompt, "## Request\nTamanrasset", fixed = TRUE)

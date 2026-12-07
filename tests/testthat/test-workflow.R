@@ -271,6 +271,43 @@ test_that("run history trace contains per-step station and I/O info", {
   expect_equal(trace[[2L]]$output,  "hello")
 })
 
+test_that("printing a run shows the request and each station's output once", {
+  ModelAgent <- R6::R6Class("Agent", inherit = MockAgent,
+                            public = list(model_name = "gpt-4.1-mini",
+                                          invoke = function(prompt, ...) "Guide\n\nto the Casbah"))
+  wf <- Workflow$new("W")
+  wf$add_station("intake", function(x) x)
+  wf$add_station("write", ModelAgent$new())
+  wf$add_route("intake", "write")
+  wf$run("write about casbah")
+
+  run <- wf$run_history[[1L]]
+  expect_equal(run$trace[[1L]]$handler, "Function")
+  expect_equal(run$trace[[2L]]$handler, "Agent \u00b7 gpt-4.1-mini")
+
+  # The whole history, as typed in the console.
+  out <- capture.output(print(wf$run_history))
+  expect_equal(sum(grepl("write about casbah", out, fixed = TRUE)), 1L)
+  expect_equal(sum(grepl("to the Casbah", out, fixed = TRUE)), 1L)
+  expect_true(any(grepl("1. intake [Function]", out, fixed = TRUE)))
+  expect_true(any(grepl("passed its input on unchanged", out, fixed = TRUE)))
+  expect_true(any(grepl("2. write .*gpt-4.1-mini.* -> final output", out)))
+})
+
+test_that("printing a run shows the final output even when the last station changes nothing", {
+  wf <- Workflow$new("W")
+  wf$add_station("only", function(x) x)
+  wf$run("Timgad")
+  out <- capture.output(print(wf$run_history[[1L]]))
+  expect_equal(sum(grepl("Timgad", out, fixed = TRUE)), 2L)
+  expect_false(any(grepl("unchanged", out)))
+
+  # A trace saved by an older version has no handler.
+  old <- wf$run_history[[1L]]
+  old$trace[[1L]]$handler <- NULL
+  expect_true("1. only -> final output" %in% capture.output(print(old)))
+})
+
 test_that("run history steps count is correct", {
   wf <- Workflow$new("W")
   wf$add_station("s1", toupper)
@@ -674,6 +711,7 @@ test_that("the station a parallel group starts from runs first, and the group ge
   expect_equal(vapply(trace, `[[`, integer(1), "step"), c(1L, 2L, 2L, 3L))
   expect_equal(vapply(trace, `[[`, character(1), "station"),
                c("intake", "prep", "parallel_group", "join"))
+  expect_equal(trace[[3]]$handler, "Parallel \u00b7 history, food")
   expect_equal(trace[[3]]$input, "SITE: TIMGAD")
 })
 
@@ -980,6 +1018,18 @@ test_that("visualize shows a function that calls one agent as that agent", {
   dot <- dot_of(wf)
   expect_true(grepl("Agent \u00b7 gpt-4.1<", dot, fixed = TRUE))
   expect_true(grepl(">Function<", dot, fixed = TRUE))
+})
+
+test_that("visualize ignores an agent the function's code does not use", {
+  make_handler <- function(agent) {
+    force(agent)
+    function(x) toupper(x)
+  }
+  wf <- Workflow$new("W")
+  wf$add_station("plain", make_handler(MockAgent$new()))
+  dot <- dot_of(wf)
+  expect_true(grepl(">Function<", dot, fixed = TRUE))
+  expect_false(grepl(">Agent", dot, fixed = TRUE))
 })
 
 test_that("visualize draws a parallel group in a box with a merge point", {
